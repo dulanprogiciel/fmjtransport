@@ -1,0 +1,28 @@
+# Dependencies and build output
+node_modules/
+dist/
+
+# Secrets and environment files (never commit)
+.env
+.env.*
+!.env.example
+!.env.production.example
+*.pem
+*.key
+
+# Private data: database, uploads, résumés, backups, encryption key
+data/
+storage/
+backups/
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+*.db
+*.tar.gz
+*.zip
+
+# Logs and OS files
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db

@@ -1,0 +1,70 @@
+/* FMJ Transport — Christmas season (loaded only while the theme is active or previewed) */
+.seasonal-stage { position: relative; isolation: isolate; }
+.seasonal-stage > .container,
+.seasonal-stage > .event-hero__inner { position: relative; z-index: 2; }
+
+/* Snow canvas sits above the background glow and below all content */
+.xmas-snow { position: absolute; inset: 0; z-index: 1; pointer-events: none; display: block; }
+
+/* Santa hat on the hero label */
+[data-santa-anchor] { position: relative; display: inline-block; }
+.santa-hat {
+  position: absolute; left: -0.78em; top: -1.62em; width: 2.55em; height: auto; pointer-events: none; z-index: 3;
+  transform: rotate(-16deg); transform-origin: 30% 85%;
+  filter: drop-shadow(0 3px 4px rgba(0, 0, 0, .45));
+}
+.santa-hat svg { display: block; width: 100%; height: auto; overflow: visible; }
+.santa-hat__swing { transform-box: fill-box; transform-origin: 28% 90%; animation: hatSwing calc(3.2s / var(--hat-speed, 1)) ease-in-out infinite; }
+.santa-hat__pom { transform-box: fill-box; transform-origin: 50% 0%; animation: pomJingle calc(1.6s / var(--hat-speed, 1)) cubic-bezier(.35, 0, .25, 1) infinite; animation-delay: calc(.25s / var(--hat-speed, 1)); }
+@keyframes hatSwing {
+  0%, 100% { transform: rotate(-4deg); }
+  50% { transform: rotate(6deg); }
+}
+@keyframes pomJingle {
+  0%, 100% { transform: translate(0, 0) scale(1); }
+  20% { transform: translate(1.2px, 2.2px) scale(1.04, .95); }
+  40% { transform: translate(-.6px, -1px) scale(.98, 1.03); }
+  60% { transform: translate(.4px, .8px) scale(1.01, .99); }
+}
+
+/* Warm-white lights along the top edge */
+.xmas-lights { position: absolute; left: 0; right: 0; top: 0; height: 40px; z-index: 3; pointer-events: none; }
+.xmas-lights__wire { position: absolute; inset: 0 0 auto 0; width: 100%; height: 32px; overflow: visible; }
+.xmas-lights__wire path { fill: none; stroke: rgba(255, 255, 255, .22); stroke-width: 1.2px; }
+.xmas-bulb { position: absolute; width: 6px; height: 9px; margin-left: -3px; border-radius: 50% 50% 45% 45%; background: var(--bulb); }
+.xmas-bulb::before { content: ""; position: absolute; left: 1px; top: -3px; width: 4px; height: 3px; border-radius: 1px; background: #3a3a40; }
+.xmas-bulb::after {
+  content: ""; position: absolute; left: 50%; top: 50%; width: 26px; height: 26px; margin: -13px 0 0 -13px; border-radius: 50%;
+  background: radial-gradient(circle, var(--glow) 0%, transparent 70%); opacity: .75;
+  animation: twinkle var(--tw, 3s) ease-in-out var(--twd, 0s) infinite;
+}
+.xmas-bulb { animation: bulb var(--tw, 3s) ease-in-out var(--twd, 0s) infinite; }
+.xmas-bulb--warm { --bulb: #ffe7b3; --glow: rgba(255, 214, 140, .55); }
+.xmas-bulb--red { --bulb: #ff3a2e; --glow: rgba(225, 6, 0, .5); }
+.xmas-bulb--gold { --bulb: #f6c75a; --glow: rgba(246, 199, 90, .5); }
+@keyframes twinkle { 0%, 100% { opacity: .85; transform: scale(1); } 50% { opacity: .25; transform: scale(.8); } }
+@keyframes bulb { 0%, 100% { filter: brightness(1.05); } 50% { filter: brightness(.7); } }
+
+/* Greeting */
+.xmas-greeting {
+  display: flex; align-items: center; gap: .6em; margin: 1.6rem 0 0; max-width: 640px;
+  font-size: .92rem; font-weight: 500; letter-spacing: .01em; color: rgba(255, 255, 255, .86);
+  animation: greetIn 1s 1.1s var(--ease, ease) both;
+}
+.xmas-greeting__star { color: #f6c75a; font-size: .95em; text-shadow: 0 0 10px rgba(246, 199, 90, .6); flex: none; }
+.xmas-greeting::after { content: ""; flex: 1 1 40px; max-width: 80px; height: 1px; background: linear-gradient(90deg, rgba(246, 199, 90, .6), transparent); }
+@keyframes greetIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+.page-hero .xmas-greeting, .event-hero .xmas-greeting { margin-top: 1.2rem; }
+
+@media (max-width: 560px) {
+  .xmas-greeting { font-size: .85rem; }
+  .xmas-greeting::after { display: none; }
+  .xmas-lights { height: 30px; }
+}
+
+/* Reduced motion: keep decorations still */
+.seasonal-reduced .santa-hat__swing, .seasonal-reduced .santa-hat__pom,
+.seasonal-reduced .xmas-bulb, .seasonal-reduced .xmas-bulb::after, .seasonal-reduced .xmas-greeting { animation: none !important; }
+@media (prefers-reduced-motion: reduce) {
+  .santa-hat__swing, .santa-hat__pom, .xmas-bulb, .xmas-bulb::after, .xmas-greeting { animation: none !important; }
+}
