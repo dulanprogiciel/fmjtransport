@@ -17,10 +17,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Check out source
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Use Node.js 24
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v5
         with:
           node-version: 24
           cache: npm
@@ -43,13 +43,13 @@ jobs:
             --exclude=data \
             --exclude=storage \
             --exclude=node_modules \
-            -czf fmj-release.tar.gz .
+            -czf "$RUNNER_TEMP/fmj-release.tar.gz" .
 
       - name: Save tested release
         uses: actions/upload-artifact@v4
         with:
           name: fmj-release
-          path: fmj-release.tar.gz
+          path: ${{ runner.temp }}/fmj-release.tar.gz
           retention-days: 7
 
   deploy:
