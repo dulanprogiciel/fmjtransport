@@ -92,13 +92,21 @@ jobs:
           DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
           DEPLOY_PORT: ${{ secrets.DEPLOY_PORT }}
           DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+          SITE_URL: ${{ vars.SITE_URL }}
         run: |
           set -eu
           port="${DEPLOY_PORT:-22}"
+          case "$SITE_URL" in
+            '') ;;
+            https://*[!A-Za-z0-9.:/-]*) echo "SITE_URL contains invalid characters" >&2; exit 1 ;;
+            https://*) ;;
+            *) echo "SITE_URL must start with https://" >&2; exit 1 ;;
+          esac
           ssh -p "$port" "$DEPLOY_USER@$DEPLOY_HOST" \
-            "bash -s -- '$GITHUB_SHA'" <<'REMOTE'
+            "bash -s -- '$GITHUB_SHA' '$SITE_URL'" <<'REMOTE'
           set -euo pipefail
           release_sha="$1"
+          site_url="${2:-}"
           root="$HOME/htdocs/www.fmjtransport.ca"
           release="$root/releases/$release_sha"
           archive="$HOME/tmp/fmj-$release_sha.tar.gz"
@@ -107,6 +115,17 @@ jobs:
           if [ ! -f "$env_file" ]; then
             echo "Missing protected environment file: $env_file" >&2
             exit 1
+          fi
+
+          # Keep the public address in the protected env file in step with the SITE_URL repository variable.
+          if [ -n "$site_url" ]; then
+            for key in SITE_URL CANONICAL_URL; do
+              if grep -q "^$key=" "$env_file"; then
+                sed -i "s|^$key=.*|$key=$site_url|" "$env_file"
+              else
+                printf '%s=%s\n' "$key" "$site_url" >> "$env_file"
+              fi
+            done
           fi
 
           export NVM_DIR="$HOME/.nvm"
