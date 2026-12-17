@@ -36,6 +36,15 @@ function buildV3Database(dataDir) {
   const set = db.prepare('INSERT INTO site_settings (key, value_json) VALUES (?, ?)');
   set.run('navigation', JSON.stringify({ eventsLink: { enabled: true, label_en: 'News', label_fr: 'Nouvelles' }, homepageEventsSection: { enabled: false, limit: 2 } }));
   set.run('developerCredit', JSON.stringify({ enabled: true, text_en: 'A website by', text_fr: 'Un site Web par', name: 'Dulan Progiciel', url: 'https://www.dulanprogiciel.com' }));
+  // V3 seeded seven named clients and the "Trusted by industry leaders" text; the upgrade replaces them with the generic section.
+  set.run('trustedClients', JSON.stringify({ enabled: true, heading_en: 'TRUSTED BY INDUSTRY LEADERS', heading_fr: "LA CONFIANCE DES LEADERS DE L'INDUSTRIE", description_en: 'Proud to support established companies.', description_fr: "Fiers d'accompagner des entreprises reconnues.", layout: 'grid', animate: true, speed: 1.5, direction: 'left', logoStyle: 'monochrome', position: 'after-about' }));
+  set.run('seed:trusted-clients-v1', JSON.stringify({ seededAt: '2026-01-01T00:00:00.000Z' }));
+  const client = db.prepare('INSERT INTO clients (name, seed_key, sort_order) VALUES (?, ?, ?)');
+  [['Roxboro', 'roxboro'], ['Loiselle', 'loiselle'], ['Demix', 'demix'], ['Excavation Darche', 'excavation-darche'], ['M.Potvin', 'm-potvin'], ['Uniroc', 'uniroc'], ['Pavage SF', 'pavage-sf']]
+    .forEach(([name, key], i) => client.run(name, key, i));
+  client.run('Partner With Logo', null, 7);
+  // Owner details saved before the owner photo was removed and the owner renamed.
+  set.run('content:company', JSON.stringify({ owner_name: 'Prabath Cooray', owner_photo: '/assets/img/owner-prabath-cooray.jpg', owner_photo_alt: { en: 'Prabath Cooray, owner', fr: 'Prabath Cooray, propriétaire' }, owner_bio: { en: 'Prabath Cooray founded FMJ.', fr: 'Prabath Cooray a fondé FMJ.' } }));
   db.close();
   return hash;
 }
@@ -76,7 +85,20 @@ test('V3 database upgrades in place: data kept, password untouched, migrations i
     const ev = db.prepare('SELECT id FROM company_events').all();
     assert.strictEqual(ev.length, 1, 'Christmas 2026 event present');
     assert.strictEqual(db.prepare("SELECT COUNT(*) n FROM event_media WHERE event_id = ?").get(ev[0].id).n, 5, 'five photos');
-    assert.strictEqual(db.prepare('SELECT COUNT(*) n FROM clients').get().n, 7, 'seven clients');
+    assert.deepStrictEqual(db.prepare('SELECT name FROM clients').all().map(r => r.name), ['Partner With Logo'], 'the seven named V3 clients are removed; others kept');
+    const tc = (await a.call('GET', '/api/admin/clients')).body.settings;
+    assert.strictEqual(tc.heading_en, 'We have great clients');
+    assert.strictEqual(tc.heading_fr, 'Nous avons de formidables clients');
+    assert.strictEqual(tc.points_en.length, 5);
+    assert.strictEqual(tc.layout, 'grid', 'other section settings kept');
+    const company = (await a.call('GET', '/api/admin/content/settings/company')).body.data;
+    assert.strictEqual(company.owner_name, 'Pro Cooray');
+    assert.strictEqual(company.owner_bio.fr, 'Pro Cooray a fondé FMJ.');
+    assert.ok(!('owner_photo' in company), 'owner photo field removed');
+    assert.strictEqual(db.prepare("SELECT COUNT(*) n FROM site_settings WHERE value_json LIKE '%Prabath%'").get().n, 0);
+    const homeFr = await (await fetch(`${srv.base}/fr/`)).text();
+    assert.ok(homeFr.includes('Nous avons de formidables clients'));
+    assert.ok(!/Roxboro|Prabath|owner-prabath/.test(homeFr), 'no client names, old owner name or owner photo');
   } finally { await srv.stop(); }
 
   logs.length = 0;

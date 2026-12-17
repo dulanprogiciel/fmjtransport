@@ -138,7 +138,7 @@ p { margin: 0 0 1em; }
 /* About */
 .about { display: grid; grid-template-columns: .9fr 1.1fr; gap: 4.5rem; align-items: center; }
 .about__media { position: relative; }
-.about__photo { border-radius: 20px; width: 100%; aspect-ratio: 1 / 1; object-fit: cover; object-position: top; }
+.about__photo { border-radius: 20px; width: 100%; aspect-ratio: 1 / 1; object-fit: cover; object-position: center; }
 .about__media::before { content: ""; position: absolute; inset: 24px -24px -24px 24px; border: 2px solid var(--red); border-radius: 20px; z-index: -1; }
 .about__media { z-index: 0; }
 .about__card { position: absolute; left: -20px; bottom: 30px; background: var(--white); color: var(--ink); padding: 1rem 1.3rem; border-radius: 12px; box-shadow: var(--shadow); display: flex; flex-direction: column; border-left: 4px solid var(--red); }

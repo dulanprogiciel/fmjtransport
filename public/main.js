@@ -153,9 +153,9 @@
         $$('input,select,textarea,button', form).forEach(el => { if (el.type !== 'hidden') el.disabled = true; });
         return;
       }
-      setNote(note, j.error || (i18n.lang === 'fr' ? `L'envoi a échoué. Appelez-nous au ${i18n.phone}.` : `Sending failed. Please call us at ${i18n.phone}.`), false);
+      setNote(note, j.error || i18n.sendFailed, false);
     } catch {
-      setNote(note, i18n.lang === 'fr' ? `Connexion impossible. Appelez-nous au ${i18n.phone}.` : `Could not connect. Please call us at ${i18n.phone}.`, false);
+      setNote(note, i18n.offline, false);
     }
     if (btn) btn.disabled = false;
   }

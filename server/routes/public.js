@@ -6,7 +6,7 @@ const { layout } = require('../views/layout');
 const { homeBody } = require('../views/home');
 const { listBody, detailBody } = require('../views/events');
 const P = require('../views/pages');
-const { t, eventsBase } = require('../views/i18n');
+const { t, fill, eventsBase } = require('../views/i18n');
 const { h } = require('../views/html');
 const { mdText } = require('../views/markdown');
 const { clientsSection } = require('../views/clients');
@@ -64,7 +64,7 @@ function publicRoutes(ctx) {
       quoteDelivery: content.getSingleton('forms').quote_delivery,
     }));
   }
-  const crumbHome = lang => ({ label: lang === 'fr' ? 'Accueil' : 'Home', href: `/${lang}/` });
+  const crumbHome = lang => ({ label: t(lang).crumbHome, href: `/${lang}/` });
   const seoOf = (item, lang, fallbackTitle, fallbackDesc) => ({
     title: L(item.data.seo_title, lang) || fallbackTitle,
     description: L(item.data.seo_description, lang) || fallbackDesc,
@@ -87,7 +87,7 @@ function publicRoutes(ctx) {
     const sections = content.getHomeSections();
     const clientSettings = clients.getSettings();
     const clientList = clients.listPublic(lang);
-    const showClients = sections.find(x => x.key === 'clients')?.visible && clientSettings.enabled && clientList.length > 0;
+    const showClients = Boolean(sections.find(x => x.key === 'clients')?.visible && clientSettings.enabled);
     const featured = events.listPublished(lang, { featured: true, limit: home.events_limit || 3 });
     const consent = privacy.getConsent();
     render(req, res, {
@@ -143,11 +143,11 @@ function publicRoutes(ctx) {
   // ---------- Services ----------
   for (const lang of LANGS) {
     const listPath = ROUTES.services[lang];
-    const label = lang === 'fr' ? 'Services' : 'Services';
+    const label = () => t(lang).nav.services;
     r.get(listPath, (req, res) => {
       const seo = content.getSingleton('seo');
       const services = content.listPublic('services');
-      const crumbs = [crumbHome(lang), { label, href: listPath }];
+      const crumbs = [crumbHome(lang), { label: label(), href: listPath }];
       render(req, res, {
         lang, path: listPath, altPath: ROUTES.services[other(lang)], activeNav: 'services', bodyClass: 'page-services',
         title: L(seo.services_title, lang), description: L(seo.services_description, lang),
@@ -160,12 +160,12 @@ function publicRoutes(ctx) {
       const sv = content.findBySlug('services', lang, req.params.slug, { allowUnpublished: preview });
       if (!sv || (!L(sv.data.body, lang) && !preview)) return next();
       const path = `/${lang}/services/${encodeURIComponent(lang === 'fr' ? sv.slug_fr : sv.slug_en)}`;
-      const crumbs = [crumbHome(lang), { label, href: listPath }, { label: L(sv.data.title, lang), href: path }];
+      const crumbs = [crumbHome(lang), { label: label(), href: listPath }, { label: L(sv.data.title, lang), href: path }];
       const meta = seoOf(sv, lang, L(sv.data.title, lang), L(sv.data.summary, lang) || mdText(L(sv.data.body, lang)));
       render(req, res, {
         lang, path, altPath: `/${other(lang)}/services/${encodeURIComponent(lang === 'fr' ? sv.slug_en : sv.slug_fr)}`, activeNav: 'services', bodyClass: 'page-service',
         ...meta, noindex: meta.noindex || sv.status !== 'published', ogImage: meta.ogImage || (sv.data.image ? site.abs(site.resolve(sv.data.image, lang)?.src) : undefined),
-        banner: sv.status !== 'published' ? `<div class="preview-banner" role="status">${lang === 'fr' ? 'Aperçu : cette page n\'est pas publique.' : 'Preview: this page is not public.'}</div>` : '',
+        banner: sv.status !== 'published' ? `<div class="preview-banner" role="status">${h(t(lang).previewBanner)}</div>` : '',
         body: sc => P.serviceDetailBody(lang, { site: sc, service: sv, crumbs }),
         jsonLd: [site.breadcrumbLd(crumbs), { '@type': 'Service', name: L(sv.data.title, lang), description: meta.description, provider: { '@id': `${config.siteUrl}/#business` }, areaServed: L(content.getSingleton('company').service_area, lang), url: site.abs(path) }],
       });
@@ -229,28 +229,29 @@ function publicRoutes(ctx) {
   const wantsJson = req => req.get('x-requested-with') === 'fetch' || (req.get('accept') || '').includes('application/json');
   function formResult(req, res, lang, ok, { status = 200, message, errors } = {}) {
     if (wantsJson(req)) return res.status(status).json(ok ? { ok: true, message } : { ok: false, error: message, errors });
-    const fr = lang === 'fr';
+    const m = t(lang).msg;
     render(req, res, {
-      lang, path: `/${lang}/`, title: ok ? (fr ? 'Merci' : 'Thank you') : (fr ? 'Erreur' : 'Error'), description: '', noindex: true,
-      body: `${P.pageHero(lang, { title: ok ? (fr ? 'Merci!' : 'Thank you!') : (fr ? 'Votre envoi n\'a pas pu être traité' : 'Your submission could not be processed'), lead: message })}
-        <section class="section"><div class="container"><p><a class="btn btn--red" href="/${lang}/">${fr ? "Retour à l'accueil" : 'Back to home'}</a></p></div></section>`,
+      lang, path: `/${lang}/`, title: ok ? m.thanksHeading : m.errorTitle, description: '', noindex: true,
+      body: `${P.pageHero(lang, { title: ok ? m.thanksHeading : m.errorHeading, lead: message })}
+        <section class="section"><div class="container"><p><a class="btn btn--red" href="/${lang}/">${h(m.backHome)}</a></p></div></section>`,
     }, status);
   }
   function precheck(req, res, lang) {
     if (!auth.sameOrigin(req)) { formResult(req, res, lang, false, { status: 403, message: 'Cross-origin request refused' }); return false; }
-    if (req.body?.website) { formResult(req, res, lang, true, { message: lang === 'fr' ? 'Merci, votre demande a été reçue.' : 'Thank you, your request was received.' }); return false; } // honeypot: pretend success
+    if (req.body?.website) { formResult(req, res, lang, true, { message: msg(lang, 'received') }); return false; } // honeypot: pretend success
     const tokenProblem = checkFormToken(req.body?.ft);
     if (tokenProblem) {
-      const msg = lang === 'fr' ? 'Le formulaire a expiré ou a été envoyé trop vite. Rechargez la page et réessayez.' : 'The form expired or was sent too quickly. Reload the page and try again.';
-      formResult(req, res, lang, false, { status: 400, message: msg }); return false;
+      formResult(req, res, lang, false, { status: 400, message: msg(lang, 'formExpired') }); return false;
     }
     return true;
   }
+  /** Visitor message from "Website text & labels", with {phone} filled in. */
+  const msg = (lang, key) => fill(t(lang).msg[key], { phone: content.getSingleton('company').phone_display });
   const privacyVersion = () => content.bySystemKey('legal', 'privacy')?.data.version || '';
   const fieldMsg = (lang, errors) => {
-    const fr = lang === 'fr';
-    const names = { name: fr ? 'nom' : 'name', email: fr ? 'courriel' : 'email', phone: fr ? 'téléphone' : 'phone', service: 'service', details: fr ? 'détails' : 'details', date: 'date', resume: fr ? 'curriculum vitæ' : 'résumé', license: fr ? 'permis' : 'licence' };
-    return `${fr ? 'Vérifiez les champs suivants' : 'Please check these fields'}: ${errors.map(e => names[e] || e).join(', ')}.`;
+    const st = t(lang);
+    const names = { name: st.field.name, email: st.field.email, phone: st.field.phone, service: 'service', details: st.field.details, date: 'date', resume: st.field.resume, license: st.field.licence };
+    return `${st.msg.checkFields}: ${errors.map(e => names[e] || e).join(', ')}.`;
   };
 
   r.post('/forms/quote', formLimit, formDaily, express.urlencoded({ extended: false, limit: '40kb' }), express.json({ limit: '40kb' }), (req, res) => {
@@ -259,8 +260,7 @@ function publicRoutes(ctx) {
     try {
       const out = privacy.createQuote(req.body, { lang, privacyVersion: privacyVersion() });
       audit.log('submissions.received', { entity: 'submission:quote', id: out.id });
-      const fr = lang === 'fr';
-      formResult(req, res, lang, true, { message: fr ? `Merci! Votre demande a bien été reçue. Notre équipe vous répondra rapidement. Pour une urgence, appelez-nous au ${content.getSingleton('company').phone_display}.` : `Thank you! Your request was received. Our team will get back to you quickly. For urgent needs, call us at ${content.getSingleton('company').phone_display}.` });
+      formResult(req, res, lang, true, { message: msg(lang, 'received') });
     } catch (e) {
       if (e.status === 400 && e.errors) return formResult(req, res, lang, false, { status: 400, message: fieldMsg(lang, e.errors), errors: e.errors });
       throw e;
@@ -271,7 +271,7 @@ function publicRoutes(ctx) {
   r.post('/forms/apply', formLimit, formDaily, (req, res, next) => applyUpload.single('resume')(req, res, err => {
     if (err) {
       const lang = req.body?.lang === 'en' ? 'en' : 'fr';
-      return formResult(req, res, lang, false, { status: err.code === 'LIMIT_FILE_SIZE' ? 413 : 400, message: err.code === 'LIMIT_FILE_SIZE' ? (lang === 'fr' ? 'Le fichier est trop volumineux.' : 'The file is too large.') : (lang === 'fr' ? 'Envoi invalide.' : 'Invalid submission.') });
+      return formResult(req, res, lang, false, { status: err.code === 'LIMIT_FILE_SIZE' ? 413 : 400, message: msg(lang, err.code === 'LIMIT_FILE_SIZE' ? 'fileTooLarge' : 'invalid') });
     }
     next();
   }), async (req, res, next) => {
@@ -280,16 +280,16 @@ function publicRoutes(ctx) {
     try {
       if (!precheck(req, res, lang)) return cleanup();
       const forms = content.getSingleton('forms');
-      if (!forms.careers_form) { cleanup(); return formResult(req, res, lang, false, { status: 403, message: lang === 'fr' ? 'Les candidatures en ligne ne sont pas acceptées pour le moment.' : 'Online applications are not accepted at the moment.' }); }
+      if (!forms.careers_form) { cleanup(); return formResult(req, res, lang, false, { status: 403, message: msg(lang, 'applicationsClosed') }); }
       let job = null;
       if (req.body.job_id) {
         job = content.listPublic('jobs').find(j => String(j.id) === String(req.body.job_id) && !j.data.closed);
-        if (!job) { cleanup(); return formResult(req, res, lang, false, { status: 400, message: lang === 'fr' ? 'Ce poste n\'est plus offert.' : 'This position is no longer available.' }); }
+        if (!job) { cleanup(); return formResult(req, res, lang, false, { status: 400, message: msg(lang, 'positionGone') }); }
       }
       const out = await privacy.createApplication({ ...req.body, position: job ? L(job.data.title, 'fr') : '' }, req.file, { lang, privacyVersion: privacyVersion(), jobId: job?.id || null });
       audit.log('submissions.received', { entity: 'submission:career', id: out.id });
       cleanup();
-      formResult(req, res, lang, true, { message: lang === 'fr' ? 'Merci! Votre candidature a bien été reçue. Nous communiquerons avec vous si votre profil correspond à nos besoins.' : 'Thank you! Your application was received. We will contact you if your profile matches our needs.' });
+      formResult(req, res, lang, true, { message: msg(lang, 'applicationReceived') });
     } catch (e) {
       cleanup();
       if (e.status === 400 && e.errors) return formResult(req, res, lang, false, { status: 400, message: fieldMsg(lang, e.errors), errors: e.errors });
@@ -359,7 +359,7 @@ function publicRoutes(ctx) {
     const path = `/${lang}/${encodeURIComponent(lang === 'fr' ? page.slug_fr : page.slug_en)}`;
     const alt = `/${other(lang)}/${encodeURIComponent(lang === 'fr' ? page.slug_en : page.slug_fr)}`;
     const crumbs = [crumbHome(lang), { label: L(page.data.title, lang), href: path }];
-    const banner = page.status !== 'published' ? `<div class="preview-banner" role="status">${lang === 'fr' ? 'Aperçu : cette page n\'est pas publique.' : 'Preview: this page is not public.'}</div>` : '';
+    const banner = page.status !== 'published' ? `<div class="preview-banner" role="status">${h(t(lang).previewBanner)}</div>` : '';
     if (page.collection === 'legal') {
       const legalUrls = Object.fromEntries(Object.entries(site.legalLinks(lang)).map(([k, v]) => [k, v.href]));
       const tokens = privacy.legalTokens(lang, { company: content.getSingleton('company'), siteUrl: config.siteUrl.replace(/^https?:\/\//, ''), legalUrls });
@@ -389,11 +389,11 @@ function publicRoutes(ctx) {
 
   r.notFound = (req, res) => {
     const lang = req.path.startsWith('/en') ? 'en' : 'fr';
-    const fr = lang === 'fr';
+    const m = t(lang).msg;
     render(req, res, {
-      lang, path: req.path.replace(/[^\w\-/.]/g, ''), title: fr ? 'Page introuvable' : 'Page not found', description: '', noindex: true, bodyClass: 'notfound',
-      body: `${P.pageHero(lang, { eyebrow: '404', title: fr ? 'Page introuvable' : 'Page not found', lead: fr ? "La page demandée n'existe pas ou a été déplacée." : 'The page you requested does not exist or has moved.' })}
-    <section class="section"><div class="container"><p><a class="btn btn--red" href="/${lang}/">${fr ? "Retour à l'accueil" : 'Back to home'}</a></p></div></section>`,
+      lang, path: req.path.replace(/[^\w\-/.]/g, ''), title: m.pageNotFound, description: '', noindex: true, bodyClass: 'notfound',
+      body: `${P.pageHero(lang, { eyebrow: '404', title: m.pageNotFound, lead: m.pageNotFoundLead })}
+    <section class="section"><div class="container"><p><a class="btn btn--red" href="/${lang}/">${h(m.backHome)}</a></p></div></section>`,
     }, 404);
   };
 

@@ -37,14 +37,14 @@ npm start
 ```
 On first start the app creates the database, applies the migrations, creates the first administrator from `ADMIN_EMAIL` /
 `ADMIN_PASSWORD` (an existing account's password is never overwritten), and seeds the V3 content (services, fleet, statistics,
-the seven Trusted Clients, the draft Christmas Celebration 2026 event with five photos, draft legal pages).
+the clients section with generic text (no client is named), the draft Christmas Celebration 2026 event with five photos, draft legal pages).
 
 | Command | What it does |
 |---|---|
 | `npm start` | Start the site (reads `.env`) |
 | `npm run dev` | Start with auto-restart and unminified files |
 | `npm run build` | Minify CSS/JS into `dist/` (used when `NODE_ENV=production`) |
-| `npm test` | 54 automated tests in temporary folders (never touch your data) |
+| `npm test` | 57 automated tests in temporary folders (never touch your data) |
 | `npm run check` | Syntax-check every JavaScript file |
 | `npm run migrate` | Apply pending migrations (also automatic at start, after an automatic backup) |
 | `npm run create-admin -- email "Name" admin` | Create a NEW user (admin, editor or viewer). Never changes an existing account |
@@ -57,7 +57,12 @@ the seven Trusted Clients, the draft Christmas Celebration 2026 event with five 
 - **Content**: homepage (section order and visibility), services, fleet, statistics, about, careers and job posts, FAQs, pages,
   navigation menu, footer, company details, forms, theme. French and English side by side with "missing translation" markers,
   draft / published / hidden, preview, revisions with restore, trash with restore.
-- **Events, Trusted Clients, Seasonal themes, Media library** (from V3, extended: folders, replace a file everywhere it is used,
+- **Homepage media**: add, replace or remove the About us photo, the hero image, the video and its poster image.
+- **Website text & labels**: every button, form label and short message of the public site (121 entries, French and
+  English). Clearing a field and saving restores the default text.
+- **Clients**: label, heading, description and points of the homepage section, plus optional client logos. Clients without
+  a logo are never shown, so no client is named as text.
+- **Events, Seasonal themes, Media library** (from V3, extended: folders, replace a file everywhere it is used,
   archive, protection for files in use).
 - **SEO**: page checks with Google previews, titles and descriptions, social image, redirects, sitemap, indexing switch,
   verification codes.

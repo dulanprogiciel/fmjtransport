@@ -142,7 +142,7 @@ const SINGLETONS = {
       { key: 'hero_line2', type: 'text', i18n: true, max: 60, label: 'Hero heading, line 2 (red)', group: 'Hero' },
       { key: 'hero_lead', type: 'textarea', i18n: true, max: 300, label: 'Hero subheading', group: 'Hero' },
       { key: 'hero_tags', type: 'list', i18n: true, max: 40, maxItems: 8, label: 'Hero tags', group: 'Hero' },
-      { key: 'hero_image', type: 'image', label: 'Hero truck image', group: 'Hero' },
+      { key: 'hero_image', type: 'image', label: 'Hero truck image', group: 'Hero', help: 'Upload to add or replace the image; Remove takes it off the homepage. A PNG with a transparent background looks best.' },
       { key: 'hero_image_alt', type: 'text', i18n: true, max: 200, label: 'Hero image alternative text', group: 'Hero' },
       { key: 'hero_background', type: 'image', label: 'Hero background photo (optional, shown behind the red glow)', group: 'Hero' },
       { key: 'primary_label', type: 'text', i18n: true, max: 40, label: 'Main button label', group: 'Hero' },
@@ -159,6 +159,8 @@ const SINGLETONS = {
       { key: 'about_title_a', type: 'text', i18n: true, max: 60, label: 'Title, part 1', group: 'Company introduction' },
       { key: 'about_title_b', type: 'text', i18n: true, max: 60, label: 'Title, part 2 (red)', group: 'Company introduction' },
       { key: 'about_title_c', type: 'text', i18n: true, max: 60, label: 'Title, part 3', group: 'Company introduction' },
+      { key: 'about_photo', type: 'image', label: 'Photo beside the text', group: 'Company introduction', help: 'Shown as a square next to the “About us” text. Upload to add or replace it; Remove leaves the text on its own.' },
+      { key: 'about_photo_alt', type: 'text', i18n: true, max: 200, label: 'Photo alternative text', group: 'Company introduction' },
       { key: 'about_p1', type: 'textarea', i18n: true, max: 1200, label: 'Paragraph 1', group: 'Company introduction' },
       { key: 'about_p2', type: 'textarea', i18n: true, max: 1200, label: 'Paragraph 2', group: 'Company introduction' },
       { key: 'about_checks', type: 'list', i18n: true, max: 80, maxItems: 8, label: 'Check list', group: 'Company introduction' },
@@ -166,8 +168,8 @@ const SINGLETONS = {
       { key: 'about_href', type: 'link', label: 'Button link', group: 'Company introduction' },
       { key: 'video_eyebrow', type: 'text', i18n: true, max: 60, label: 'Label', group: 'Advertisement video' },
       { key: 'video_title', type: 'text', i18n: true, max: 120, label: 'Title', group: 'Advertisement video' },
-      { key: 'video_file', type: 'video', label: 'Video file (MP4 or WebM)', group: 'Advertisement video' },
-      { key: 'video_poster', type: 'image', label: 'Poster image (shown before playing)', group: 'Advertisement video' },
+      { key: 'video_file', type: 'video', label: 'Video file (MP4 or WebM)', group: 'Advertisement video', help: 'Upload to add or replace the video. Remove it to hide the video section.' },
+      { key: 'video_poster', type: 'image', label: 'Poster image (shown before playing)', group: 'Advertisement video', help: 'Upload to add or replace the image. Without one, the first frame of the video is shown.' },
       { key: 'video_description', type: 'textarea', i18n: true, max: 600, label: 'Text description of the video (accessibility)', group: 'Advertisement video', help: 'Describe what the video shows for people who cannot watch it.' },
       { key: 'fleet_eyebrow', type: 'text', i18n: true, max: 60, label: 'Label', group: 'Fleet showcase' },
       { key: 'fleet_title', type: 'text', i18n: true, max: 120, label: 'Title', group: 'Fleet showcase' },
@@ -198,10 +200,8 @@ const SINGLETONS = {
       { key: 'history', type: 'markdown', i18n: true, max: 8000, label: 'Company history', group: 'About' },
       { key: 'mission', type: 'textarea', i18n: true, max: 1000, label: 'Mission', group: 'About' },
       { key: 'vision', type: 'textarea', i18n: true, max: 1000, label: 'Vision', group: 'About' },
-      { key: 'owner_name', type: 'text', max: 100, label: 'Owner name', group: 'Owner' },
+      { key: 'owner_name', type: 'text', max: 100, label: 'Owner name', group: 'Owner', help: 'Shown on the card over the “About us” photo. Leave empty to hide the card.' },
       { key: 'owner_role', type: 'text', i18n: true, max: 100, label: 'Owner title', group: 'Owner' },
-      { key: 'owner_photo', type: 'image', label: 'Owner photograph', group: 'Owner' },
-      { key: 'owner_photo_alt', type: 'text', i18n: true, max: 200, label: 'Owner photo alternative text', group: 'Owner' },
       { key: 'owner_bio', type: 'markdown', i18n: true, max: 6000, label: 'Owner biography', group: 'Owner' },
       { key: 'leadership', type: 'repeater', label: 'Leadership profiles', group: 'Owner', fields: [
         { key: 'name', type: 'text', max: 100, label: 'Name', required: true }, { key: 'role', type: 'text', i18n: true, max: 100, label: 'Title' },
@@ -304,7 +304,7 @@ const DEFAULTS = {
     badge_visible: true, badge_value: '4.5', badge_label: both('googleRating'),
     marquee: tr(EN.marquee, FR.marquee),
     services_eyebrow: both('servicesEyebrow'), services_title: both('servicesTitle'), services_lead: both('servicesLead'),
-    about_eyebrow: both('aboutEyebrow'), about_title_a: both('aboutTitleA'), about_title_b: both('aboutTitleB'), about_title_c: both('aboutTitleC'),
+    about_eyebrow: both('aboutEyebrow'), about_photo: '/assets/img/fmj-truck-01-front.jpg', about_photo_alt: both('aboutPhotoAlt'), about_title_a: both('aboutTitleA'), about_title_b: both('aboutTitleB'), about_title_c: both('aboutTitleC'),
     about_p1: both('aboutP1'), about_p2: both('aboutP2'), about_checks: tr(EN.checks, FR.checks), about_button: both('workWithUs'), about_href: '#quote',
     video_eyebrow: both('watch'), video_title: both('videoTitle'), video_file: '/assets/video/fmj-commercial.mp4', video_poster: '/assets/img/video-poster.jpg', video_description: tr('', ''),
     fleet_eyebrow: both('fleetEyebrow'), fleet_title: both('fleetTitle'), fleet_lead: both('fleetLead'),
@@ -316,7 +316,7 @@ const DEFAULTS = {
   company: {
     name: 'FMJ Transport Inc', legal_name: 'FMJ TRANSPORT INC', logo: '/assets/img/logo.png', logo_alt: both('logoAlt'), founded: '2009', tagline: both('footerText'),
     history: tr('', ''), mission: tr('', ''), vision: tr('', ''),
-    owner_name: 'Prabath Cooray', owner_role: both('ownerRole'), owner_photo: '/assets/img/owner-prabath-cooray.jpg', owner_photo_alt: both('ownerAlt'), owner_bio: tr('', ''), leadership: [],
+    owner_name: 'Pro Cooray', owner_role: both('ownerRole'), owner_bio: tr('', ''), leadership: [],
     phone_display: '(438) 889-7399', phone_e164: '+14388897399', phones: [], email: 'pro@fmjtransport.ca', careers_email: 'pro@fmjtransport.ca',
     street: '180 Rue Authier', city: 'Saint-Laurent', region: 'QC', postal: 'H4M 2C6', country: 'CA', map_query: '180 Rue Authier, Saint-Laurent, QC H4M 2C6', geo_lat: '', geo_lng: '',
     hours_text: both('hoursText'), hours_247: false, topbar_text: both('available'),
@@ -349,10 +349,10 @@ const DEFAULTS = {
   },
 };
 
-// Homepage sections, in their approved order. Trusted Clients sits between the company introduction and the fleet.
+// Homepage sections, in their approved order. The clients section sits between the company introduction and the fleet.
 const HOME_SECTIONS = ['hero', 'marquee', 'services', 'about', 'clients', 'video', 'fleet', 'events', 'faq', 'careers', 'quote'];
 const HOME_SECTION_LABELS = {
-  hero: 'Hero and statistics', marquee: 'Scrolling red band', services: 'Services', about: 'Company introduction and owner', clients: 'Trusted Clients',
+  hero: 'Hero and statistics', marquee: 'Scrolling red band', services: 'Services', about: 'Company introduction (About us)', clients: 'Clients',
   video: 'Advertisement video', fleet: 'Fleet showcase', events: 'Company Events', faq: 'FAQ', careers: 'Careers banner', quote: 'Quote form, contact details and map',
 };
 

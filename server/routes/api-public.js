@@ -28,7 +28,8 @@ function publicApi({ seasonal, events, clients, privacy, auth }) {
     const s = clients.getSettings();
     if (!s.enabled) return res.json({ enabled: false, items: [] });
     const lang = req.query.lang === 'fr' ? 'fr' : 'en';
-    res.json({ enabled: true, heading: lang === 'fr' ? s.heading_fr : s.heading_en, description: lang === 'fr' ? s.description_fr : s.description_en, items: clients.listPublic(lang) });
+    const fr = lang === 'fr';
+    res.json({ enabled: true, eyebrow: fr ? s.eyebrow_fr : s.eyebrow_en, heading: fr ? s.heading_fr : s.heading_en, description: fr ? s.description_fr : s.description_en, points: fr ? s.points_fr : s.points_en, items: clients.listPublic(lang) });
   });
 
   r.get('/event-categories', (_req, res) => res.json({ items: events.listCategories().map(({ id, slug, name_en, name_fr }) => ({ id, slug, name_en, name_fr })) }));

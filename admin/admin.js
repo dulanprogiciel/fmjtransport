@@ -359,7 +359,8 @@
     { href: '#/content/pages', label: 'Pages' },
     { href: '#/events', label: 'Company Events' },
     { href: '#/events/categories', label: 'Event categories', sub: true },
-    { href: '#/clients', label: 'Trusted Clients' },
+    { href: '#/clients', label: 'Clients' },
+    { href: '#/ui-text', label: 'Website text & labels' },
     { href: '#/content/jobs', label: 'Careers' },
     { href: '#/media', label: 'Media Library' },
     { group: 'Requests' },
@@ -1092,23 +1093,29 @@
     const POS = [['after-services', 'After Services'], ['after-about', 'After About us (before the video)'], ['after-video', 'After the video (before Fleet)'], ['after-fleet', 'After Fleet'], ['after-events', 'After Company Events'], ['before-quote', 'Before the quote form']];
     const seg = (key, opts) => `<div class="seg" data-cseg="${key}">${opts.map(([v, l]) => `<button type="button" data-v="${v}" class="${st[key] === v ? 'is-on' : ''}"${disS}>${l}</button>`).join('')}</div>`;
 
-    const main = shell(`<div class="topline"><div><div class="crumbs">Content</div><h1>Trusted Clients</h1></div>
-        ${roC ? '' : '<div class="actions"><button class="btn btn--red" id="addClient">+ Add client</button></div>'}</div>
-      <div class="note note--info">Only upload official logos you are allowed to use. Until a logo is uploaded, the client's name is shown in FMJ's typography.</div>
-      <div class="card"><div class="card__head"><h2>Clients</h2><span class="muted small">Drag rows (or use ↑ ↓) to change the order. Changes are saved immediately.</span></div>
+    const main = shell(`<div class="topline"><div><div class="crumbs">Content</div><h1>Clients</h1></div>
+        ${roC ? '' : '<div class="actions"><button class="btn btn--red" id="addClient">+ Add client logo</button></div>'}</div>
+      <div class="note note--info">The homepage section shows the label, heading, description and points set below. Client logos are optional: add one only for a client who agreed to appear and whose official logo you may use. Clients without a logo are never shown on the website, so no client is named as text.</div>
+      <div class="card"><div class="card__head"><h2>Client logos (optional)</h2><span class="muted small">Drag rows (or use ↑ ↓) to change the order. Changes are saved immediately.</span></div>
         <div class="tabs"><button class="is-on" data-ct="active">Active</button><button data-ct="archived">Archived</button></div>
         <table class="list" id="clientTable"><thead><tr><th></th><th>Logo</th><th>Client</th><th class="hide-sm">Website</th><th>Visible</th><th></th></tr></thead><tbody></tbody></table>
       </div>
       <div class="seasonal">
         <div class="card"><h2>Section settings</h2>
-          <label class="toggle toggle--master">Show the Trusted Clients section<input type="checkbox" data-c="enabled"${st.enabled ? ' checked' : ''}${disS}></label>
+          <label class="toggle toggle--master">Show the clients section<input type="checkbox" data-c="enabled"${st.enabled ? ' checked' : ''}${disS}></label>
           <p class="hint">When off, the section is removed from the homepage completely.</p>
           <div class="grid2" style="margin-top:1rem">
-            <label class="f">Heading (EN)<input type="text" data-c="heading_en" maxlength="90" value="${esc(st.heading_en)}"${disS}></label>
-            <label class="f">Heading (FR)<input type="text" data-c="heading_fr" maxlength="90" value="${esc(st.heading_fr)}"${disS}></label>
-            <label class="f">Description (EN)<textarea data-c="description_en" rows="4" maxlength="400"${disS}>${esc(st.description_en)}</textarea></label>
-            <label class="f">Description (FR)<textarea data-c="description_fr" rows="4" maxlength="400"${disS}>${esc(st.description_fr)}</textarea></label>
+            <label class="f">Label (FR)<input type="text" data-c="eyebrow_fr" maxlength="60" value="${esc(st.eyebrow_fr || '')}"${disS}><span class="hint">Small red text above the heading. Leave empty to hide it.</span></label>
+            <label class="f">Label (EN)<input type="text" data-c="eyebrow_en" maxlength="60" value="${esc(st.eyebrow_en || '')}"${disS}></label>
+            <label class="f">Heading (FR) *<input type="text" data-c="heading_fr" maxlength="90" value="${esc(st.heading_fr)}"${disS}></label>
+            <label class="f">Heading (EN) *<input type="text" data-c="heading_en" maxlength="90" value="${esc(st.heading_en)}"${disS}></label>
+            <label class="f">Description (FR) *<textarea data-c="description_fr" rows="4" maxlength="400"${disS}>${esc(st.description_fr)}</textarea></label>
+            <label class="f">Description (EN) *<textarea data-c="description_en" rows="4" maxlength="400"${disS}>${esc(st.description_en)}</textarea></label>
+            <label class="f">Points (FR)<textarea data-c="points_fr" data-list rows="6"${disS}>${esc((st.points_fr || []).join('\n'))}</textarea><span class="hint">One point per line, up to 8 (for example “Municipalités”). Describe kinds of clients, not names.</span></label>
+            <label class="f">Points (EN)<textarea data-c="points_en" data-list rows="6"${disS}>${esc((st.points_en || []).join('\n'))}</textarea></label>
           </div>
+          <h3 class="grp">Client logos</h3>
+          <p class="hint">These settings apply only when at least one client logo is visible.</p>
           <div class="f">Layout<div>${seg('layout', [['marquee', 'Scrolling marquee'], ['grid', 'Static grid']])}</div></div>
           <label class="toggle">Scrolling animation<input type="checkbox" data-c="animate"${st.animate ? ' checked' : ''}${disS}></label>
           <label class="f" style="margin-top:.6rem">Animation speed<div class="range"><input type="range" data-c="speed" min="0.25" max="3" step="0.05" value="${st.speed}"${disS}><output>${st.speed}×</output></div></label>
@@ -1120,8 +1127,8 @@
           ${roS ? '<p class="muted">Only administrators can change section settings.</p>' : '<div class="sticky-save"><button class="btn btn--red" id="cSave">Save section settings</button><span class="dirty" id="cDirty"></span></div>'}
         </div>
         <div class="preview"><div class="card"><div class="card__head"><h2>Preview</h2><div class="seg" id="cLang"><button type="button" data-v="en" class="is-on">EN</button><button type="button" data-v="fr">FR</button></div></div>
-          <div class="preview__frame" style="padding:0;background:#fff"><iframe id="cPreview" sandbox="allow-same-origin" title="Trusted Clients preview" style="height:420px;border-radius:8px;background:#fff"></iframe></div>
-          <p class="hint">Shows unsaved settings with the clients that are currently visible.</p></div></div>
+          <div class="preview__frame" style="padding:0;background:#fff"><iframe id="cPreview" sandbox="allow-same-origin" title="Clients section preview" style="height:560px;border-radius:8px;background:#fff"></iframe></div>
+          <p class="hint">Shows unsaved settings with the client logos that are currently visible.</p></div></div>
       </div>`);
 
     let tab = 'active';
@@ -1133,12 +1140,12 @@
       const list = items.filter(c => (tab === 'archived' ? c.archived : !c.archived));
       tbody.innerHTML = list.map((c, i) => `<tr data-id="${c.id}"${roC || tab === 'archived' ? '' : ' draggable="true"'}>
         <td style="white-space:nowrap">${roC || tab === 'archived' ? '' : `<span class="mitem__handle" style="position:static;cursor:grab">⠿</span> <button class="btn btn--sm btn--icon" data-ca="up" aria-label="Move up"${i ? '' : ' disabled'}>↑</button><button class="btn btn--sm btn--icon" data-ca="down" aria-label="Move down"${i < list.length - 1 ? '' : ' disabled'}>↓</button>`}</td>
-        <td>${c.logo ? `<img src="${esc(c.logo.url)}" alt="" style="height:36px;max-width:120px;object-fit:contain">` : '<span class="muted small">Name only</span>'}</td>
+        <td>${c.logo ? `<img src="${esc(c.logo.url)}" alt="" style="height:36px;max-width:120px;object-fit:contain">` : '<span class="muted small">No logo: not shown</span>'}</td>
         <td><strong>${esc(c.name)}</strong><div class="muted small">Size ${c.logo_scale}×${c.link_enabled ? ' · link on' : ''}</div></td>
         <td class="hide-sm small">${c.website_url ? esc(c.website_url) : '<span class="muted">—</span>'}</td>
         <td>${tab === 'archived' ? '<span class="pill pill--archived">archived</span>' : `<label class="toggle" style="border:0;padding:0"><input type="checkbox" data-ca="visible"${c.visible ? ' checked' : ''}${roC ? ' disabled' : ''} aria-label="Visible on the website"></label>`}</td>
         <td>${roC ? '' : `<div class="actions"><button class="btn btn--sm" data-ca="edit">Edit</button>${tab === 'archived' ? '<button class="btn btn--sm" data-ca="restore">Restore</button><button class="btn btn--sm btn--danger" data-ca="delete">Delete</button>' : '<button class="btn btn--sm" data-ca="archive">Archive</button>'}</div>`}</td>
-      </tr>`).join('') || `<tr><td colspan="6" class="muted">${tab === 'archived' ? 'No archived clients.' : 'No clients yet.'}</td></tr>`;
+      </tr>`).join('') || `<tr><td colspan="6" class="muted">${tab === 'archived' ? 'No archived clients.' : 'No client logos yet. The section shows its heading, description and points only.'}</td></tr>`;
     }
     renderRows();
 
@@ -1211,7 +1218,7 @@
     main.addEventListener('input', e => {
       const k = e.target.dataset.c;
       if (!k) return;
-      st[k] = e.target.type === 'checkbox' ? e.target.checked : e.target.type === 'range' ? +e.target.value : e.target.value;
+      st[k] = e.target.type === 'checkbox' ? e.target.checked : e.target.type === 'range' ? +e.target.value : e.target.hasAttribute('data-list') ? e.target.value.split('\n').map(x => x.trim()).filter(Boolean) : e.target.value;
       if (e.target.type === 'range') e.target.nextElementSibling.textContent = `${st[k]}×`;
       setDirty(true); schedulePreview();
     });
@@ -1222,7 +1229,7 @@
     $$('#cLang button', main).forEach(b => b.addEventListener('click', () => { $$('#cLang button', main).forEach(x => x.classList.toggle('is-on', x === b)); lang = b.dataset.v; refreshPreview(); }));
     $('#cSave', main)?.addEventListener('click', async () => {
       $('#cErrors', main).innerHTML = '';
-      try { st = await api('PUT', '/clients/settings', st); setDirty(false); toast('Section settings saved. The homepage is updated.'); }
+      try { st = await api('PUT', '/clients/settings', st); setDirty(false); toast('Clients section saved. The homepage is updated.'); }
       catch (e) { $('#cErrors', main).innerHTML = `<div class="errors">${esc(e.data?.error || e.message)}${e.data?.errors ? `<ul>${e.data.errors.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}</div>`; }
     });
   }
@@ -1232,13 +1239,13 @@
       const isNew = !c;
       const v = c || { name: '', website_url: '', link_enabled: false, alt_en: '', alt_fr: '', logo_scale: 1, visible: true, logo: null, logo_media_id: null };
       let logo = v.logo;
-      const md = modal(`<h2>${isNew ? 'Add client' : `Edit ${esc(v.name)}`}</h2>
-        <label class="f">Client name *<input type="text" name="name" maxlength="80" value="${esc(v.name)}"></label>
+      const md = modal(`<h2>${isNew ? 'Add client logo' : `Edit ${esc(v.name)}`}</h2>
+        <label class="f">Client name * <span class="hint">For your reference and the logo's alternative text. Never shown as text on the website.</span><input type="text" name="name" maxlength="80" value="${esc(v.name)}"></label>
         <div class="f">Logo<div style="display:flex;gap:1rem;align-items:center;flex-wrap:wrap;margin-top:.4rem">
           <div id="logoBox" style="width:200px;height:90px;border:1px solid var(--g2);border-radius:10px;display:grid;place-items:center;background:var(--g1);overflow:hidden"></div>
           <div class="actions"><label class="btn btn--sm btn--red">${logo ? 'Replace logo' : 'Upload logo'}<input type="file" accept="image/png,image/svg+xml,image/webp,image/jpeg" hidden data-logo></label>
             <button class="btn btn--sm" type="button" data-pick>From library</button><button class="btn btn--sm btn--danger" type="button" data-rmlogo>Remove logo</button></div>
-        </div><div class="progress" data-lp></div><span class="hint">PNG or SVG with a transparent background works best. Without a logo, the name is shown.</span></div>
+        </div><div class="progress" data-lp></div><span class="hint">PNG or SVG with a transparent background works best. A client without a logo is not shown on the website.</span></div>
         <label class="f">Logo display size<div class="range"><input type="range" name="logo_scale" min="0.5" max="1.6" step="0.05" value="${v.logo_scale}"><output>${v.logo_scale}×</output></div></label>
         <div class="grid2"><label class="f">Alt text (EN)<input type="text" name="alt_en" maxlength="200" value="${esc(v.alt_en)}" placeholder="e.g. ${esc(v.name || 'Client')} logo"></label>
           <label class="f">Alt text (FR)<input type="text" name="alt_fr" maxlength="200" value="${esc(v.alt_fr)}" placeholder="ex. Logo de ${esc(v.name || 'client')}"></label></div>

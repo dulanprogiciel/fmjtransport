@@ -7,12 +7,17 @@ class ClientError extends Error {
 
 const POSITIONS = ['after-services', 'after-about', 'after-video', 'after-fleet', 'after-events', 'before-quote'];
 
+// The section describes the kinds of clients FMJ serves. No client is named; logos appear only when an administrator adds them.
 const SETTINGS_DEFAULTS = {
   enabled: true,
-  heading_en: 'TRUSTED BY INDUSTRY LEADERS',
-  heading_fr: "LA CONFIANCE DES LEADERS DE L'INDUSTRIE",
-  description_en: 'Proud to support established companies across the construction, infrastructure and transportation industries. Built on reliability, professionalism and lasting business relationships.',
-  description_fr: "Fiers d'accompagner des entreprises reconnues dans les secteurs de la construction, des infrastructures et du transport. Des relations d'affaires durables, fondées sur la fiabilité et le professionnalisme.",
+  eyebrow_en: 'Our clients',
+  eyebrow_fr: 'Nos clients',
+  heading_en: 'We have great clients',
+  heading_fr: 'Nous avons de formidables clients',
+  description_en: 'Across Greater Montreal, organizations of every size count on our trucks to arrive on time, work safely and keep their projects moving, in every season.',
+  description_fr: 'Partout dans le Grand Montréal, des organisations de toutes tailles comptent sur nos camions pour arriver à l’heure, travailler en sécurité et faire avancer leurs projets, en toute saison.',
+  points_en: ['Construction companies', 'Municipalities', 'Paving and roadwork contractors', 'Excavation contractors', 'Commercial and industrial businesses'],
+  points_fr: ['Entreprises de construction', 'Municipalités', 'Entrepreneurs en pavage et en voirie', 'Entrepreneurs en excavation', 'Entreprises commerciales et industrielles'],
   layout: 'marquee',          // 'marquee' | 'grid'
   animate: true,
   speed: 1,                   // 0.25 (slow) to 3 (fast)
@@ -21,10 +26,9 @@ const SETTINGS_DEFAULTS = {
   position: 'after-about',    // between the company introduction and the fleet showcase
 };
 
-const INITIAL_CLIENTS = ['Roxboro', 'Loiselle', 'Demix', 'Excavation Darche', 'M.Potvin', 'Uniroc', 'Pavage SF'];
+const MAX_POINTS = 8;
 
 const bool = v => v === true || v === 1 || v === '1' || v === 'true';
-const seedKey = name => name.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 
 function createClientService(db, media, settings) {
   // ---------- Section settings ----------
@@ -39,10 +43,24 @@ function createClientService(db, media, settings) {
       if (v.length > max) errors.push(`${k} must be at most ${max} characters`);
       return v;
     };
+    const optional = (k, max) => {
+      const v = String(i[k] ?? '').replace(/\s+/g, ' ').trim();
+      if (v.length > max) errors.push(`${k} must be at most ${max} characters`);
+      return v.slice(0, max);
+    };
+    const points = k => {
+      const raw = Array.isArray(i[k]) ? i[k] : String(i[k] ?? '').split('\n');
+      const list = raw.map(x => String(x ?? '').replace(/\s+/g, ' ').trim()).filter(Boolean);
+      if (list.length > MAX_POINTS) errors.push(`${k}: at most ${MAX_POINTS} points`);
+      if (list.some(x => x.length > 120)) errors.push(`${k}: each point must be at most 120 characters`);
+      return list.slice(0, MAX_POINTS);
+    };
     const out = {
       enabled: bool(i.enabled),
+      eyebrow_en: optional('eyebrow_en', 60), eyebrow_fr: optional('eyebrow_fr', 60),
       heading_en: text('heading_en', 90), heading_fr: text('heading_fr', 90),
       description_en: text('description_en', 400), description_fr: text('description_fr', 400),
+      points_en: points('points_en'), points_fr: points('points_fr'),
       layout: i.layout, animate: bool(i.animate), speed: Number(i.speed), direction: i.direction, logoStyle: i.logoStyle, position: i.position,
     };
     if (!['marquee', 'grid'].includes(out.layout)) errors.push('layout must be marquee or grid');
@@ -143,39 +161,27 @@ function createClientService(db, media, settings) {
     return listAdmin();
   }
 
-  /** Seeds the seven supplied clients once. Never duplicates, and never restores clients an admin deleted. */
-  function seedInitial() {
-    if (settings.get('seed:trusted-clients-v1')) return 0;
-    let added = 0;
-    tx(db, () => {
-      INITIAL_CLIENTS.forEach((name, i) => {
-        const r = db.prepare('INSERT OR IGNORE INTO clients (name, seed_key, sort_order) VALUES (?, ?, ?)').run(name, seedKey(name), i);
-        added += r.changes;
-      });
-      settings.set('seed:trusted-clients-v1', { seededAt: new Date().toISOString() });
-    });
-    return added;
-  }
-
   // ---------- Public ----------
+  /** Visible client logos. A client without a logo is never shown, so the website never lists client names as text. */
   function listPublic(lang = 'en') {
-    return db.prepare('SELECT * FROM clients WHERE visible = 1 AND archived = 0 ORDER BY sort_order, id').all().map(c => {
-      const m = c.logo_media_id ? media.get(c.logo_media_id) : null;
+    return db.prepare('SELECT * FROM clients WHERE visible = 1 AND archived = 0 AND logo_media_id IS NOT NULL ORDER BY sort_order, id').all().map(c => {
+      const m = media.get(c.logo_media_id);
+      if (!m) return null;
       return {
         id: c.id, name: c.name, url: c.link_enabled && c.website_url ? c.website_url : null, scale: c.logo_scale,
-        logo: m ? { src: media.urlFor(m), width: m.width, height: m.height, alt: (lang === 'fr' ? c.alt_fr || c.alt_en : c.alt_en || c.alt_fr) || c.name } : null,
+        logo: { src: media.urlFor(m), width: m.width, height: m.height, alt: (lang === 'fr' ? c.alt_fr || c.alt_en : c.alt_en || c.alt_fr) || c.name },
       };
-    });
+    }).filter(Boolean);
   }
 
   /** Section HTML for the admin preview (unsaved settings + current clients). */
   function previewHtml({ settings: s, lang = 'en' }) {
     const { clientsSection } = require('../views/clients');
     const merged = validateSettings({ ...(s || {}), enabled: true });
-    return clientsSection(lang === 'fr' ? 'fr' : 'en', merged, listPublic(lang)) || '<p style="padding:2rem;font-family:sans-serif">No visible clients.</p>';
+    return clientsSection(lang === 'fr' ? 'fr' : 'en', merged, listPublic(lang));
   }
 
-  return { getSettings, saveSettings, validateSettings, listAdmin, get, create, update, remove, reorder, seedInitial, listPublic, previewHtml, POSITIONS };
+  return { getSettings, saveSettings, validateSettings, listAdmin, get, create, update, remove, reorder, listPublic, previewHtml, POSITIONS };
 }
 
-module.exports = { createClientService, ClientError, SETTINGS_DEFAULTS, INITIAL_CLIENTS, POSITIONS };
+module.exports = { createClientService, ClientError, SETTINGS_DEFAULTS, POSITIONS };

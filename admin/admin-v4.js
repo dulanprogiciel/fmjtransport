@@ -88,7 +88,7 @@
         const t = thumb(v);
         return `<div class="f"><span class="f__label">${esc(f.label)}${req}</span>
           <div class="mpick">${t ? `${f.type === 'image' && t.src ? `<img src="${esc(t.src)}" alt="">` : `<span class="mpick__doc">${esc(f.type.toUpperCase())}</span>`}<span class="small">${esc(t.name)}${t.missingAlt ? ' · <span class="warn">alt text missing</span>' : ''}</span>` : '<span class="muted small">None</span>'}
-          ${ro ? '' : `<span class="row"><button type="button" class="btn btn--sm" data-act="pick" data-kind="${f.type}" data-path="${P(path)}">Choose…</button><label class="btn btn--sm">Upload<input type="file" hidden data-act="upload" data-kind="${f.type}" data-path="${P(path)}" accept="${f.type === 'image' ? 'image/jpeg,image/png,image/webp' : 'video/mp4,video/webm'}"></label>${v ? `<button type="button" class="btn btn--sm" data-act="clear" data-path="${P(path)}">Remove</button>` : ''}</span>`}</div>${help}</div>`;
+          ${ro ? '' : `<span class="row"><button type="button" class="btn btn--sm" data-act="pick" data-kind="${f.type}" data-path="${P(path)}">${v ? 'Replace from library…' : 'Choose from library…'}</button><label class="btn btn--sm">${v ? 'Upload a replacement' : 'Upload'}<input type="file" hidden data-act="upload" data-kind="${f.type}" data-path="${P(path)}" accept="${f.type === 'image' ? 'image/jpeg,image/png,image/webp' : 'video/mp4,video/webm'}"></label>${v ? `<button type="button" class="btn btn--sm" data-act="clear" data-path="${P(path)}">Remove</button>` : ''}</span>`}</div>${help}</div>`;
       }
       case 'images': case 'documents': {
         const list = Array.isArray(v) ? v : [];
@@ -338,6 +338,65 @@
         try { await api('PUT', '/content/home-sections', { items: $$('li', ul).map(li => ({ key: li.dataset.key, visible: $('input', li).checked })) }); toast('Section order saved'); } catch (e) { showError(e); }
       });
     }
+  }
+
+  // =====================================================================
+  // Website text & labels (buttons, form labels, short messages)
+  // =====================================================================
+  async function viewUiText() {
+    const r = await api('GET', '/ui-text');
+    const ro = !can('content:write');
+    const items = r.items;
+    const groups = [...new Set(items.map(i => i.group))];
+    // Current text per field: the saved value, or the default when nothing is saved.
+    const current = Object.fromEntries(items.map(i => [i.key, { en: i.value.en || i.default.en, fr: i.value.fr || i.default.fr }]));
+    let dirty = false;
+    guard(() => dirty);
+    const long = i => Math.max(i.default.en.length, i.default.fr.length) > 70;
+    const field = (i, lang) => {
+      const id = `ui_${i.key.replace(/\W/g, '_')}_${lang}`;
+      const attrs = `id="${id}" data-key="${esc(i.key)}" data-lang="${lang}" maxlength="400" placeholder="${esc(i.default[lang])}"${ro ? ' disabled' : ''}`;
+      return `<label for="${id}"><span class="lang">${lang.toUpperCase()}${i.value[lang] ? ' <span class="pill">edited</span>' : ''}</span>${long(i) ? `<textarea ${attrs} rows="2">${esc(current[i.key][lang])}</textarea>` : `<input type="text" ${attrs} value="${esc(current[i.key][lang])}">`}</label>`;
+    };
+    const main = shell(`<div class="topline"><div><div class="crumbs">Website Content</div><h1>Website text & labels</h1></div>
+      <div class="actions">${ro ? '' : '<button class="btn btn--red" id="save">Save changes</button>'}</div></div>
+      <p class="muted">Every button, form label and short message on the website, in French and English (${items.length} entries). Clear a field and save to restore its default text. Text in {curly brackets}, such as {phone}, is filled in automatically.</p>
+      <div class="card"><div class="toolbar"><input type="search" id="uiq" placeholder="Search the texts" aria-label="Search the texts"><label class="check"><input type="checkbox" id="uiEdited"> <span>Only edited texts</span></label></div></div>
+      ${groups.map(g => `<div class="card" data-group><div class="card__head"><h2>${esc(g)}</h2></div>
+        ${items.filter(i => i.group === g).map(i => `<div class="f f--i18n" data-row="${esc(i.key)}" data-text="${esc(`${i.label} ${i.default.en} ${i.default.fr} ${i.value.en} ${i.value.fr}`.toLowerCase())}"${i.value.en || i.value.fr ? ' data-edited' : ''}>
+          <span class="f__label">${esc(i.label)}${!ro && (i.value.en || i.value.fr) ? ` <button type="button" class="btn btn--xs" data-reset="${esc(i.key)}">Restore default</button>` : ''}</span>
+          <div class="i18n">${field(i, 'fr')}${field(i, 'en')}</div></div>`).join('')}</div>`).join('')}`);
+
+    main.addEventListener('input', e => {
+      if (e.target.dataset.key) { dirty = true; return; }
+      if (e.target.id === 'uiq') filter();
+    });
+    $('#uiEdited', main).addEventListener('change', filter);
+    function filter() {
+      const q = $('#uiq', main).value.trim().toLowerCase();
+      const onlyEdited = $('#uiEdited', main).checked;
+      $$('[data-row]', main).forEach(row => { row.hidden = (q && !row.dataset.text.includes(q)) || (onlyEdited && !row.hasAttribute('data-edited')); });
+      $$('[data-group]', main).forEach(card => { card.hidden = !$$('[data-row]', card).some(row => !row.hidden); });
+    }
+    main.addEventListener('click', e => {
+      const b = e.target.closest('[data-reset]');
+      if (!b) return;
+      const it = items.find(i => i.key === b.dataset.reset);
+      $$(`[data-key="${CSS.escape(it.key)}"]`, main).forEach(el => { el.value = it.default[el.dataset.lang]; });
+      dirty = true;
+      toast('Default text restored. Save to apply it.');
+    });
+    $('#save', main)?.addEventListener('click', async () => {
+      const values = {};
+      $$('[data-key]', main).forEach(el => {
+        const { key, lang } = el.dataset;
+        const val = el.value.trim();
+        if (val === current[key][lang]) return;
+        (values[key] = values[key] || {})[lang] = val; // empty restores the default
+      });
+      if (!Object.keys(values).length) { toast('Nothing to save'); return; }
+      try { const out = await api('PUT', '/ui-text', { values }); dirty = false; A.setGuard(null); toast(`Saved (${out.changed.length} text${out.changed.length === 1 ? '' : 's'} changed)`); route(); } catch (err) { showError(err); }
+    });
   }
 
   // =====================================================================
@@ -831,6 +890,7 @@
   A.addRoute(p => p[0] === 'content' && SINGLETON_NAMES.includes(p[1]), p => viewSingleton(p[1]));
   A.addRoute(p => p[0] === 'content' && p[1] && p[2], p => viewItem(p[1], p[2]));
   A.addRoute(p => p[0] === 'content' && p[1], p => viewCollection(p[1]));
+  A.addRoute(p => p[0] === 'ui-text', viewUiText);
   A.addRoute(p => p[0] === 'trash', viewTrash);
   A.addRoute(p => p[0] === 'seo', viewSeo);
   A.addRoute(p => p[0] === 'privacy', viewPrivacy);

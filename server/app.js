@@ -14,6 +14,7 @@ const { createMediaService } = require('./lib/media');
 const { createEventService } = require('./lib/events');
 const { createSettingsService } = require('./lib/settings');
 const { createClientService } = require('./lib/clients');
+const { createUiTextService } = require('./lib/ui-text');
 const { createContentService } = require('./lib/content');
 const { createPrivacyService } = require('./lib/privacy');
 const { createBackupService, applyPendingRestore } = require('./lib/backup');
@@ -67,6 +68,8 @@ function createApp(overrides = {}) {
   const events = createEventService(db, media);
   const clients = createClientService(db, media, settings);
   const content = createContentService(db, { media, settings, audit });
+  const uiText = createUiTextService(settings, { audit });
+  uiText.load();
   const privacy = createPrivacyService(db, config, { settings, audit, scanner, mailer, content });
   const auth = createAuth(db, config, { audit, settings, key, mailer });
   const backups = createBackupService(db, config, { audit, settings, log });
@@ -81,7 +84,7 @@ function createApp(overrides = {}) {
   const devVersion = crypto.randomBytes(4).toString('hex');
   const asset = p => `${p}?v=${manifest[p] || devVersion}`;
 
-  const ctx = { config, db, auth, audit, seasonal, media, events, settings, clients, content, privacy, backups, mailer, scanner, key, asset, log };
+  const ctx = { config, db, auth, audit, seasonal, media, events, settings, clients, content, uiText, privacy, backups, mailer, scanner, key, asset, log };
   ctx.site = createSite(ctx);
   ctx.publicRouter = publicRoutes(ctx);
 

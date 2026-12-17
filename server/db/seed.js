@@ -60,8 +60,7 @@ Joyeux Noël et joyeuses Fêtes de la part de toute l'équipe de FMJ Transport.`
 /** Idempotent: safe on every start. Seeds only what is missing and never overwrites admin edits. */
 function seed({ db, config, seasonal, events, settings, clients, content, log = () => {} }) {
   seasonal.ensure();
-  const addedClients = clients.seedInitial();
-  if (addedClients) log(`Added ${addedClients} Trusted Clients.`);
+  void clients; // The clients section starts with generic text only: no client names are seeded.
 
   if (config.admin.email && config.admin.password) {
     // Only creates the account when it does not exist yet: an existing administrator password is never overwritten.

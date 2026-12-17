@@ -16,7 +16,8 @@ What happens on the first Version 4 start:
 - Your admin password is **not changed**. `ADMIN_PASSWORD` in `.env` is ignored when the account already exists.
 - At your first sign-in the old password hash is upgraded to the stronger V4 format automatically.
 - If your current password is weak (fewer than 12 characters, a common password, or it contains your email name), V4 asks you to choose a new one before you can use the admin panel. This is intended.
-- V3 content is copied into the new content manager (services, fleet, statistics, menu, homepage sections). Your Events menu label, the homepage events setting, the 7 clients and the Christmas 2026 event with its 5 photos are kept as they are.
+- V3 content is copied into the new content manager (services, fleet, statistics, menu, homepage sections). Your Events menu label, the homepage events setting and the Christmas 2026 event with its 5 photos are kept as they are.
+- Migration 007 replaces the clients section text with the generic "We have great clients" section and removes the seven named clients seeded by V3 (clients you added yourself are kept). It also changes the owner name to "Pro Cooray" everywhere in saved text and removes the owner photo from the company information.
 
 Open **Command Prompt** (Start → type `cmd` → Enter) and run each block in order.
 
@@ -86,7 +87,7 @@ npm start
 2. Open http://localhost:3000/admin and sign in with your **existing** email and password.
    - If V4 asks for a new password, choose one with at least 12 characters (a long phrase works well).
    - You can turn on two-step verification in **My account** (recommended for every administrator).
-3. In the admin, open **Events**: Christmas Celebration 2026 is there with its 5 photos. Open **Clients**: the 7 clients are there.
+3. In the admin, open **Events**: Christmas Celebration 2026 is there with its 5 photos. Open **Clients**: the section shows the heading "We have great clients" and five points, with no client names.
 4. Open **Readiness** in the admin: it lists what is ready and what still needs a decision before going live.
 
 ## Going back to Version 3

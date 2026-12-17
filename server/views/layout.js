@@ -1,6 +1,6 @@
 'use strict';
 const { h, jsonScript, ICONS } = require('./html');
-const { t, eventsBase } = require('./i18n');
+const { t, fill, eventsBase } = require('./i18n');
 
 const SOCIAL_ICONS = {
   facebook: ICONS.fb,
@@ -95,7 +95,7 @@ function layout(o) {
   ${site.ldScript([...(o.isHome ? site.organization(o.lang) : []), ...(o.jsonLd || [])])}
 </head>
 <body class="${h(o.bodyClass || '')}">
-  <a class="skip-link" href="#main">${o.lang === 'fr' ? 'Aller au contenu' : 'Skip to content'}</a>
+  <a class="skip-link" href="#main">${h(s.skipToContent)}</a>
   <div class="topbar">
     <div class="container topbar__inner">
       <span class="topbar__item"><span class="dot" aria-hidden="true"></span> ${h(L(c.topbar_text))}</span>
@@ -159,7 +159,7 @@ ${o.body}
       <span class="footer__legal"><span>&copy; <span id="year">${year}</span> ${h(c.name)}. ${h(L(site.footer.copyright))}</span>${credit?.enabled ? `<span class="footer__sep" aria-hidden="true">·</span><span class="dev-credit">${h(o.lang === 'fr' ? credit.text_fr : credit.text_en)} <a href="${h(credit.url)}" target="_blank" rel="noopener noreferrer">${h(credit.name)}</a></span>` : ''}</span>
       <span class="footer__links">
         ${site.footer.show_legal ? Object.values(legal).map(l => `<a href="${h(l.href)}">${h(l.label)}</a>`).join('') : ''}
-        <a href="${h(legal.cookies?.href || '#')}" class="cookie-settings-link" data-consent-open>${o.lang === 'fr' ? 'Préférences de témoins' : 'Cookie Settings'}</a>
+        <a href="${h(legal.cookies?.href || '#')}" class="cookie-settings-link" data-consent-open>${h(s.cookieSettings)}</a>
         ${site.footer.back_to_top ? `<a href="${o.isHome ? '#home' : '#main'}">${h(s.backTop)}</a>` : ''}
       </span>
     </div>
@@ -169,7 +169,7 @@ ${o.body}
     <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z"/></svg>
   </a>
 
-  <script type="application/json" id="fmj-i18n">${jsonScript({ lang: o.lang, required: s.form.required, thanks: o.formThanks || s.form.thanks, prev: s.prev, next: s.next, close: s.close, of: s.of, delivery: o.quoteDelivery || 'server', email: c.email, phone: c.phone_display })}</script>
+  <script type="application/json" id="fmj-i18n">${jsonScript({ lang: o.lang, required: s.form.required, thanks: fill(o.formThanks || s.form.thanks, { phone: c.phone_display }), sendFailed: fill(s.msg.sendFailed, { phone: c.phone_display }), offline: fill(s.msg.offline, { phone: c.phone_display }), prev: s.prev, next: s.next, close: s.close, of: s.of, delivery: o.quoteDelivery || 'server', email: c.email, phone: c.phone_display })}</script>
   <script type="application/json" id="fmj-consent-config">${jsonScript({ ...site.consentConfig, policyUrl: legal.cookies?.href || null, forceBanner: Boolean(o.consentPreview) })}</script>
   <script src="${o.asset('/js/consent.js')}" defer></script>
   ${seasonalOn ? `<script type="application/json" id="fmj-seasonal">${jsonScript({ ...o.seasonal, lang: o.lang, preview: Boolean(o.preview?.seasonal), page: o.isHome ? 'home' : 'other' })}</script>

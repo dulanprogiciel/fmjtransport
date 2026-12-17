@@ -9,7 +9,7 @@ const COLLECTION_PERMISSION = { legal: 'legal:write' };
 const SINGLETON_PERMISSION = { seo: 'seo:write', theme: 'settings:write', company: 'settings:write', forms: 'settings:write' };
 
 function contentRoutes(ctx) {
-  const { auth, content, audit, db, settings, site, events, media, privacy, config } = ctx;
+  const { auth, content, audit, db, settings, site, events, media, privacy, config, uiText } = ctx;
   const r = express.Router();
   const P = auth.requirePermission;
   const can = (req, p) => req.user.permissions.includes(p);
@@ -25,6 +25,10 @@ function contentRoutes(ctx) {
   r.put('/content/settings/:name', (req, res, next) => P(SINGLETON_PERMISSION[req.params.name] || 'content:write')(req, res, next), (req, res) => {
     res.json({ data: content.saveSingleton(req.params.name, req.body?.data || {}, req.user) });
   });
+
+  // ---------- Website text & labels (buttons, form labels, short messages) ----------
+  r.get('/ui-text', (_req, res) => res.json({ items: uiText.list() }));
+  r.put('/ui-text', P('content:write'), (req, res) => res.json(uiText.save(req.body?.values, req.user)));
 
   // ---------- Homepage section order ----------
   r.get('/content/home-sections', (_req, res) => res.json({ items: content.getHomeSections(), labels: HOME_SECTION_LABELS }));

@@ -8,7 +8,7 @@ const { mapEmbed } = require('./home');
 
 function crumbsNav(lang, crumbs) {
   if (!crumbs?.length) return '';
-  return `<nav class="crumbs-nav" aria-label="${lang === 'fr' ? "Fil d'Ariane" : 'Breadcrumb'}"><ol>${crumbs.map((c, i) => `<li>${c.href && i < crumbs.length - 1 ? `<a href="${h(c.href)}">${h(c.label)}</a>` : `<span aria-current="page">${h(c.label)}</span>`}</li>`).join('')}</ol></nav>`;
+  return `<nav class="crumbs-nav" aria-label="${h(t(lang).breadcrumb)}"><ol>${crumbs.map((c, i) => `<li>${c.href && i < crumbs.length - 1 ? `<a href="${h(c.href)}">${h(c.label)}</a>` : `<span aria-current="page">${h(c.label)}</span>`}</li>`).join('')}</ol></nav>`;
 }
 
 function pageHero(lang, { eyebrow, title, lead, crumbs }) {
@@ -72,8 +72,8 @@ function serviceDetailBody(lang, { site, service, crumbs }) {
       <div class="container prose-grid">
         <div class="prose">
           ${md(L(d.body))}
-          ${L(d.benefits).length ? `<h2>${lang === 'fr' ? 'Avantages' : 'Benefits'}</h2><ul class="checks checks--dark">${L(d.benefits).map(b => `<li>${h(b)}</li>`).join('')}</ul>` : ''}
-          ${faqList(lang, site, d.faqs, lang === 'fr' ? 'Questions fréquentes' : 'Frequently asked questions')}
+          ${L(d.benefits).length ? `<h2>${h(s.benefits)}</h2><ul class="checks checks--dark">${L(d.benefits).map(b => `<li>${h(b)}</li>`).join('')}</ul>` : ''}
+          ${faqList(lang, site, d.faqs, s.faqTitle)}
           ${docList(lang, site, d.documents, s.documents)}
         </div>
         <aside class="prose-aside">
@@ -113,36 +113,38 @@ function fleetBody(lang, { site, items, categories, crumbs }) {
 
 // ---------- Careers ----------
 function applicationForm(lang, { site, jobs, job, formToken, forms }) {
-  const fr = lang === 'fr';
+  const s = t(lang).career;
+  const privacyHref = site.legal?.privacy?.href || (lang === 'fr' ? '/fr/politique-de-confidentialite' : '/en/privacy-policy');
   const L = v => site.L(v, lang);
   const open = jobs.filter(j => !j.data.closed);
   return `<form class="form" id="applyForm" method="post" action="/forms/apply" enctype="multipart/form-data" novalidate>
-      <h2 class="form__h">${fr ? 'Postuler en ligne' : 'Apply online'}</h2>
+      <h2 class="form__h">${h(s.applyOnline)}</h2>
       <input type="hidden" name="lang" value="${lang}"><input type="hidden" name="ft" value="${h(formToken)}">
       <div class="hp" aria-hidden="true"><label>Website<input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>
       <div class="form__row">
-        <label>${fr ? 'Nom complet *' : 'Full name *'}<input type="text" name="name" required autocomplete="name" maxlength="120"></label>
-        <label>${fr ? 'Téléphone *' : 'Phone *'}<input type="tel" name="phone" required autocomplete="tel" maxlength="30"></label>
+        <label>${h(s.name)}<input type="text" name="name" required autocomplete="name" maxlength="120"></label>
+        <label>${h(s.phone)}<input type="tel" name="phone" required autocomplete="tel" maxlength="30"></label>
       </div>
       <div class="form__row">
-        <label>${fr ? 'Courriel *' : 'Email *'}<input type="email" name="email" required autocomplete="email" maxlength="200"></label>
-        <label>${fr ? 'Poste' : 'Position'}
+        <label>${h(s.email)}<input type="email" name="email" required autocomplete="email" maxlength="200"></label>
+        <label>${h(s.position)}
           <select name="job_id">
-            ${job ? '' : `<option value="">${fr ? 'Candidature spontanée' : 'General application'}</option>`}
+            ${job ? '' : `<option value="">${h(s.general)}</option>`}
             ${open.map(j => `<option value="${j.id}"${job && job.id === j.id ? ' selected' : ''}>${h(L(j.data.title))}</option>`).join('')}
           </select></label>
       </div>
-      ${forms.license_classes?.length ? `<label>${fr ? 'Classe de permis' : 'Licence class'}<select name="license"><option value="">${fr ? '—' : '—'}</option>${forms.license_classes.map(c => `<option>${h(c)}</option>`).join('')}</select></label>` : ''}
-      <label>${fr ? 'Message' : 'Message'}<textarea name="message" rows="4" maxlength="5000" placeholder="${fr ? 'Expérience, disponibilités…' : 'Experience, availability…'}"></textarea></label>
-      <label>${fr ? 'Curriculum vitæ (PDF, DOCX ou TXT, 10 Mo max.)' : 'Résumé (PDF, DOCX or TXT, 10 MB max.)'}${forms.resume_required ? ' *' : ''}<input type="file" name="resume" accept=".pdf,.docx,.txt,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain"${forms.resume_required ? ' required' : ''}></label>
-      <p class="form__privacy">${fr ? 'Vos renseignements et votre curriculum vitæ servent uniquement à évaluer votre candidature et sont conservés dans un espace privé.' : 'Your information and résumé are used only to assess your application and are kept in a private area.'} <a href="${fr ? '/fr/politique-de-confidentialite' : '/en/privacy-policy'}">${fr ? 'Politique de confidentialité' : 'Privacy Policy'}</a></p>
-      <button type="submit" class="btn btn--red btn--lg btn--block">${fr ? 'Envoyer ma candidature' : 'Send my application'}</button>
+      ${forms.license_classes?.length ? `<label>${h(s.licence)}<select name="license"><option value="">—</option>${forms.license_classes.map(c => `<option>${h(c)}</option>`).join('')}</select></label>` : ''}
+      <label>${h(s.message)}<textarea name="message" rows="4" maxlength="5000" placeholder="${h(s.messagePh)}"></textarea></label>
+      <label>${h(s.resume)}${forms.resume_required ? ' *' : ''}<input type="file" name="resume" accept=".pdf,.docx,.txt,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain"${forms.resume_required ? ' required' : ''}></label>
+      <p class="form__privacy">${h(s.privacy)} <a href="${h(privacyHref)}">${h(t(lang).privacyLink)}</a></p>
+      <button type="submit" class="btn btn--red btn--lg btn--block">${h(s.submit)}</button>
       <p class="form__note" role="status" aria-live="polite"></p>
     </form>`;
 }
 
 function careersBody(lang, { site, jobs, crumbs, formToken, forms }) {
   const fr = lang === 'fr';
+  const s = t(lang).career;
   const L = v => site.L(v, lang);
   const home = site.home;
   const base = fr ? '/fr/carrieres' : '/en/careers';
@@ -150,31 +152,32 @@ function careersBody(lang, { site, jobs, crumbs, formToken, forms }) {
     <section class="section">
       <div class="container prose-grid">
         <div>
-          <h2 class="section__title section__title--sm">${fr ? 'Postes offerts' : 'Open positions'}</h2>
+          <h2 class="section__title section__title--sm">${h(s.openPositions)}</h2>
           ${jobs.length ? `<ul class="jobs">${jobs.map(j => `<li class="job${j.data.closed ? ' job--closed' : ''}"><a href="${base}/${encodeURIComponent(fr ? j.slug_fr : j.slug_en)}">
-            <strong>${h(L(j.data.title))}</strong><span>${h([L(j.data.location), j.data.closed ? (fr ? 'Poste pourvu' : 'Position filled') : ''].filter(Boolean).join(' · '))}</span>
+            <strong>${h(L(j.data.title))}</strong><span>${h([L(j.data.location), j.data.closed ? s.positionFilled : ''].filter(Boolean).join(' · '))}</span>
             ${L(j.data.summary) ? `<p>${h(L(j.data.summary))}</p>` : ''}</a></li>`).join('')}</ul>`
-            : `<p class="muted">${fr ? "Aucun poste n'est affiché pour le moment. Vous pouvez tout de même nous envoyer une candidature spontanée." : 'No positions are posted right now. You can still send us a general application.'}</p>`}
+            : `<p class="muted">${h(s.noPositions)}</p>`}
           <p><a href="tel:${h(site.company.phone_e164)}" class="btn btn--ghost-dark">${ICONS.phone} ${h(site.company.phone_display)}</a></p>
         </div>
-        ${forms.careers_form ? applicationForm(lang, { site, jobs, formToken, forms }) : `<div class="aside-card"><p>${fr ? 'Envoyez votre candidature par courriel :' : 'Send your application by email:'} <a href="mailto:${h(site.company.careers_email || site.company.email)}">${h(site.company.careers_email || site.company.email)}</a></p></div>`}
+        ${forms.careers_form ? applicationForm(lang, { site, jobs, formToken, forms }) : `<div class="aside-card"><p>${h(s.applyByEmail)} <a href="mailto:${h(site.company.careers_email || site.company.email)}">${h(site.company.careers_email || site.company.email)}</a></p></div>`}
       </div>
     </section>`;
 }
 
 function jobBody(lang, { site, job, jobs, crumbs, formToken, forms }) {
   const fr = lang === 'fr';
+  const s = t(lang).career;
+  const types = t(lang).jobType;
   const L = v => site.L(v, lang);
   const d = job.data;
-  const types = { FULL_TIME: ['Full-time', 'Temps plein'], PART_TIME: ['Part-time', 'Temps partiel'], CONTRACTOR: ['Contract', 'Contractuel'], TEMPORARY: ['Temporary', 'Temporaire'], SEASONAL: ['Seasonal', 'Saisonnier'], OTHER: ['Other', 'Autre'] };
-  return `${pageHero(lang, { eyebrow: L(site.home.careers_eyebrow), title: L(d.title), lead: [L(d.location), (types[d.employment_type] || types.OTHER)[fr ? 1 : 0]].filter(Boolean).join(' · '), crumbs })}
+  return `${pageHero(lang, { eyebrow: L(site.home.careers_eyebrow), title: L(d.title), lead: [L(d.location), types[d.employment_type] || types.OTHER].filter(Boolean).join(' · '), crumbs })}
     <section class="section">
       <div class="container prose-grid">
         <div class="prose">
-          ${d.closed ? `<p class="notice">${fr ? 'Ce poste est pourvu. Vous pouvez tout de même envoyer une candidature spontanée.' : 'This position has been filled. You can still send a general application.'}</p>` : ''}
+          ${d.closed ? `<p class="notice">${h(s.filledNotice)}</p>` : ''}
           ${md(L(d.description))}
-          ${L(d.requirements).length ? `<h2>${fr ? 'Exigences' : 'Requirements'}</h2><ul>${L(d.requirements).map(r => `<li>${h(r)}</li>`).join('')}</ul>` : ''}
-          ${d.date_posted ? `<p class="muted small">${fr ? 'Publié le' : 'Posted on'} ${h(formatDate(d.date_posted, fr ? 'fr-CA' : 'en-CA'))}</p>` : ''}
+          ${L(d.requirements).length ? `<h2>${h(s.requirements)}</h2><ul>${L(d.requirements).map(r => `<li>${h(r)}</li>`).join('')}</ul>` : ''}
+          ${d.date_posted ? `<p class="muted small">${h(s.postedOn)} ${h(formatDate(d.date_posted, fr ? 'fr-CA' : 'en-CA'))}</p>` : ''}
         </div>
         ${forms.careers_form ? applicationForm(lang, { site, jobs, job: d.closed ? null : job, formToken, forms }) : ''}
       </div>
@@ -184,7 +187,6 @@ function jobBody(lang, { site, job, jobs, crumbs, formToken, forms }) {
 // ---------- Custom pages (content blocks) ----------
 function blocksHtml(lang, site, blocks, extras = {}) {
   const L = v => site.L(v, lang);
-  const fr = lang === 'fr';
   return (blocks || []).map(b => {
     switch (b.type) {
       case 'heading': return `<h${b.level === '3' ? 3 : 2}>${h(L(b.text))}</h${b.level === '3' ? 3 : 2}>`;
@@ -195,7 +197,7 @@ function blocksHtml(lang, site, blocks, extras = {}) {
         const p = site.resolve(b.poster, lang) || (v.poster ? { src: v.poster } : null);
         return `<figure class="block-figure"><video controls preload="none" playsinline${p ? ` poster="${h(p.src)}"` : ''}><source src="${h(v.src)}" type="${/webm/.test(v.mime || v.src) ? 'video/webm' : 'video/mp4'}"></video>${L(b.caption) ? `<figcaption>${h(L(b.caption))}</figcaption>` : ''}</figure>`;
       }
-      case 'gallery': { const imgs = (b.images || []).map(x => site.resolve(x, lang)).filter(Boolean); return imgs.length ? `<div class="gallery block-gallery">${imgs.map(i => `<button class="gallery__item" type="button" data-full="${h(i.src)}" aria-label="${h(i.alt || (fr ? 'Voir la photo' : 'View photo'))}">${imgTag(i, { alt: i.alt || '', sizes: '(max-width: 600px) 100vw, 33vw' })}</button>`).join('')}</div>` : ''; }
+      case 'gallery': { const imgs = (b.images || []).map(x => site.resolve(x, lang)).filter(Boolean); return imgs.length ? `<div class="gallery block-gallery">${imgs.map(i => `<button class="gallery__item" type="button" data-full="${h(i.src)}" aria-label="${h(i.alt || t(lang).viewPhoto)}">${imgTag(i, { alt: i.alt || '', sizes: '(max-width: 600px) 100vw, 33vw' })}</button>`).join('')}</div>` : ''; }
       case 'button': return `<p><a class="btn btn--${h(b.style || 'red')}" href="${h(b.href)}"${/^https?:/.test(b.href) ? ' target="_blank" rel="noopener noreferrer"' : ''}>${h(L(b.label))}</a></p>`;
       case 'documents': return docList(lang, site, b.documents, L(b.title));
       case 'faq': return faqList(lang, site, b.items, L(b.title));
@@ -225,13 +227,14 @@ function legalBody(lang, { site, page, tokens, crumbs }) {
   const fr = lang === 'fr';
   const d = page.data;
   const date = d.effective_date ? formatDate(d.effective_date, fr ? 'fr-CA' : 'en-CA') : '';
-  const meta = `${fr ? 'Version' : 'Version'} ${h(d.version)}${date ? ` · ${fr ? 'En vigueur le' : 'Effective'} ${h(date)}` : ''}`;
+  const s = t(lang).legal;
+  const meta = `${h(s.version)} ${h(d.version)}${date ? ` · ${h(s.effective)} ${h(date)}` : ''}`;
   return `${pageHero(lang, { title: L(d.title), crumbs })}
     <section class="section">
       <div class="container prose prose--legal">
         <p class="legal-meta">${meta}</p>
-        ${md(L(d.body), { ...tokens, version: d.version, effective_date: date || (fr ? 'date à confirmer' : 'date to be confirmed') })}
-        ${page.system_key === 'cookies' ? `<p><button type="button" class="btn btn--red" data-consent-open>${fr ? 'Préférences de témoins' : 'Cookie Settings'}</button></p>` : ''}
+        ${md(L(d.body), { ...tokens, version: d.version, effective_date: date || s.dateTbc })}
+        ${page.system_key === 'cookies' ? `<p><button type="button" class="btn btn--red" data-consent-open>${h(t(lang).cookieSettings)}</button></p>` : ''}
       </div>
     </section>`;
 }

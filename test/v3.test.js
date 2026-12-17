@@ -5,7 +5,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { start, login, tmpDirs } = require('./helpers');
 const { ensureUser } = require('../server/lib/auth');
-const { INITIAL_CLIENTS } = require('../server/lib/clients');
+const { SETTINGS_DEFAULTS } = require('../server/lib/clients');
 
 const ROOT = path.join(__dirname, '..');
 const html = async (base, p) => { const r = await fetch(base + p); return { status: r.status, text: await r.text() }; };
@@ -42,27 +42,35 @@ test('Cloudinary is completely removed', async t => {
   assert.doesNotMatch((await fetch(srv.base + '/en/')).headers.get('content-security-policy'), /cloudinary/);
 });
 
-test('Trusted Clients: seeding, public section, settings, persistence', async t => {
+test('Clients section: generic text, optional logos, settings, persistence', async t => {
   const dirs = tmpDirs();
   let srv = await start({ dirs });
   t.after(() => srv.stop());
 
-  await t.test('the seven clients are seeded in order with exact names, shown between About and the video', async () => {
+  await t.test('no client is named: heading, paragraph and five generic points, between About and the video', async () => {
     const admin = await login(srv.base);
     const { items, settings } = (await admin.call('GET', '/api/admin/clients')).body;
-    assert.deepEqual(items.map(c => c.name), INITIAL_CLIENTS);
-    assert.deepEqual(INITIAL_CLIENTS, ['Roxboro', 'Loiselle', 'Demix', 'Excavation Darche', 'M.Potvin', 'Uniroc', 'Pavage SF']);
-    assert.equal(settings.layout, 'marquee');
+    assert.deepEqual(items, [], 'no clients are seeded');
+    assert.equal(settings.heading_en, 'We have great clients');
+    assert.equal(settings.heading_fr, 'Nous avons de formidables clients');
+    assert.deepEqual(settings.points_en, SETTINGS_DEFAULTS.points_en);
+    assert.equal(settings.points_en.length, 5);
+    assert.ok(settings.points_en.includes('Construction companies') && settings.points_en.includes('Municipalities'));
+    assert.equal(settings.points_fr.length, 5);
     const en = (await html(srv.base, '/en/')).text;
     const fr = (await html(srv.base, '/fr/')).text;
-    assert.match(en, /TRUSTED BY INDUSTRY LEADERS/);
-    assert.match(fr, /LA CONFIANCE DES LEADERS DE L&#39;INDUSTRIE/);
-    assert.match(fr, /Fiers d&#39;accompagner des entreprises reconnues/);
-    for (const n of INITIAL_CLIENTS) assert.ok(en.includes(`>${n}<`), n);
+    assert.match(en, /We have great clients/);
+    assert.match(fr, /Nous avons de formidables clients/);
+    assert.match(fr, /Municipalités/);
+    assert.equal((en.match(/class="clients__point"/g) || []).length, 5);
+    for (const n of ['Roxboro', 'Loiselle', 'Demix', 'Excavation Darche', 'M.Potvin', 'Uniroc', 'Pavage SF', 'TRUSTED BY']) assert.ok(!en.includes(n) && !fr.includes(n), n);
+    assert.doesNotMatch(en, /clients__set|clients__grid/, 'no logo strip until a logo is added');
     const about = en.indexOf('id="about"'), clients = en.indexOf('id="clients"'), video = en.indexOf('video-section'), fleet = en.indexOf('id="fleet"');
     assert.ok(about < clients && clients < video && video < fleet, 'placed between the company introduction and the fleet showcase');
-    assert.match(en, /clients__set" aria-hidden="true"/, 'duplicate set for a seamless loop is hidden from screen readers');
     assert.match(en, /\/css\/clients\.css/);
+    const api = await (await fetch(srv.base + '/api/public/clients?lang=fr')).json();
+    assert.equal(api.heading, 'Nous avons de formidables clients');
+    assert.equal(api.points.length, 5);
   });
 
   await t.test('clients can be added with an uploaded logo, edited, hidden, reordered, archived and deleted', async () => {
@@ -119,15 +127,39 @@ test('Trusted Clients: seeding, public section, settings, persistence', async t 
     r = await admin.call('DELETE', `/api/admin/clients/${id}`, { confirm: 'DELETE' });
     assert.equal(r.body.logoKept, true);
     assert.equal((await admin.call('GET', `/api/admin/media/${logo.id}`)).status, 200);
-    // restore the supplied order
-    await admin.call('PUT', '/api/admin/clients/order', { ids: ids.filter(x => x !== id) });
+
+    // A client without a logo is never shown, so no client is named as text on the website.
+    r = await admin.call('POST', '/api/admin/clients', { name: 'Name Only Client' });
+    assert.equal(r.status, 201);
+    assert.doesNotMatch((await html(srv.base, '/en/')).text, /Name Only Client/);
+    assert.ok(!(await (await fetch(srv.base + '/api/public/clients')).json()).items.some(c => c.id === r.body.id));
+    await admin.call('DELETE', `/api/admin/clients/${r.body.id}`, { confirm: 'DELETE' });
+
+    // Keep one visible logo for the layout tests below.
+    r = await admin.call('POST', '/api/admin/clients', { name: 'Kept Logo', logo_media_id: logo.id, alt_en: 'Kept logo', alt_fr: 'Logo conservé' });
+    assert.equal(r.status, 201);
+    page = (await html(srv.base, '/en/')).text;
+    assert.match(page, /clients__set" aria-hidden="true"/, 'duplicate set for a seamless loop is hidden from screen readers');
+    assert.match(page, /clients--has-logos/);
   });
 
-  await t.test('section settings: grid, animation off, direction, logo style, position, disable', async () => {
+  await t.test('section settings: text and points, grid, animation off, direction, logo style, position, disable', async () => {
     const admin = await login(srv.base);
-    let r = await admin.call('PUT', '/api/admin/clients/settings', { layout: 'grid' });
+    let r = await admin.call('PUT', '/api/admin/clients/settings', { eyebrow_en: 'Who we serve', points_en: ['Builders', 'Cities', '  '], description_en: 'A short paragraph.' });
     assert.equal(r.status, 200);
+    assert.deepEqual(r.body.points_en, ['Builders', 'Cities'], 'empty points dropped');
     let page = (await html(srv.base, '/en/')).text;
+    assert.match(page, /Who we serve/);
+    assert.match(page, /A short paragraph\./);
+    assert.equal((page.match(/class="clients__point"/g) || []).length, 2);
+    assert.equal((await admin.call('PUT', '/api/admin/clients/settings', { points_en: Array.from({ length: 9 }, (_, i) => `Point ${i}`) })).status, 400, 'at most 8 points');
+    assert.equal((await admin.call('PUT', '/api/admin/clients/settings', { heading_fr: ' ' })).status, 400, 'heading required');
+    await admin.call('PUT', '/api/admin/clients/settings', { eyebrow_en: '', points_en: [] });
+    page = (await html(srv.base, '/en/')).text;
+    assert.doesNotMatch(page, /clients__points|Who we serve/, 'empty label and points are hidden');
+    r = await admin.call('PUT', '/api/admin/clients/settings', { layout: 'grid' });
+    assert.equal(r.status, 200);
+    page = (await html(srv.base, '/en/')).text;
     assert.match(page, /clients__grid/);
     assert.doesNotMatch(page, /clients__marquee/);
     await admin.call('PUT', '/api/admin/clients/settings', { layout: 'marquee', animate: false });
@@ -163,11 +195,10 @@ test('Trusted Clients: seeding, public section, settings, persistence', async t 
     assert.equal((await editor.call('POST', '/api/admin/clients', { name: 'Y' }, { csrf: false })).status, 403, 'CSRF required');
   });
 
-  await t.test('settings and clients persist after restart; seeding never duplicates or restores deleted clients', async () => {
+  await t.test('settings and clients persist after restart; no client is ever seeded', async () => {
     const admin = await login(srv.base);
-    await admin.call('PUT', '/api/admin/clients/settings', { enabled: true, layout: 'grid', speed: 1.5 });
-    const demix = (await admin.call('GET', '/api/admin/clients')).body.items.find(c => c.name === 'Demix');
-    await admin.call('DELETE', `/api/admin/clients/${demix.id}`, { confirm: 'DELETE' });
+    await admin.call('PUT', '/api/admin/clients/settings', { enabled: true, layout: 'grid', speed: 1.5, heading_en: 'Our clients count on us' });
+    const before = (await admin.call('GET', '/api/admin/clients')).body.items.map(c => c.name);
     await srv.stop();
     srv = await start({ dirs });
     await srv.stop();
@@ -176,8 +207,9 @@ test('Trusted Clients: seeding, public section, settings, persistence', async t 
     const { items, settings } = (await a2.call('GET', '/api/admin/clients')).body;
     assert.equal(settings.layout, 'grid');
     assert.equal(settings.speed, 1.5);
-    assert.deepEqual(items.map(c => c.name), INITIAL_CLIENTS.filter(n => n !== 'Demix'));
-    assert.equal(srv.ctx.db.prepare("SELECT COUNT(*) n FROM clients WHERE name = 'Roxboro'").get().n, 1);
+    assert.equal(settings.heading_en, 'Our clients count on us');
+    assert.deepEqual(items.map(c => c.name), before);
+    assert.equal(srv.ctx.db.prepare("SELECT COUNT(*) n FROM clients WHERE name = 'Roxboro'").get().n, 0);
   });
 });
 
@@ -223,5 +255,5 @@ test('upgrading keeps data: automatic backup, existing admin password unchanged'
   assert.equal(again.user.role, 'admin');
   const st = (await again.call('GET', '/api/admin/settings/seasonal/christmas')).body.settings;
   assert.equal(st.snow.intensity, 'heavy');
-  assert.equal((await again.call('GET', '/api/admin/clients')).body.items.length, 7);
+  assert.equal((await again.call('GET', '/api/admin/clients')).body.items.length, 0, 'no named clients are seeded');
 });

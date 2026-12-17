@@ -10,23 +10,22 @@ const LAYOUT_CLASS = { wide: 'gallery__item--wide', tall: 'gallery__item--tall',
 
 /** Google Maps embed that loads only after consent (or when the visitor chooses to show it once). */
 function mapEmbed(lang, query, { title }) {
-  const fr = lang === 'fr';
+  const s = t(lang);
   const src = `https://maps.google.com/maps?q=${encodeURIComponent(query)}&z=15&output=embed&hl=${lang}`;
   const link = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}`;
   return `<div class="map map--consent reveal" data-consent-embed="thirdparty" data-src="${h(src)}" data-title="${h(title)}">
           <div class="map__placeholder">
-            <p><strong>${fr ? 'Carte Google Maps' : 'Google Maps'}</strong></p>
-            <p>${fr ? 'La carte est fournie par Google, qui peut déposer des témoins. Elle ne se charge qu\'avec votre accord.' : 'The map is provided by Google, which may set cookies. It loads only with your permission.'}</p>
-            <p class="map__actions"><button type="button" class="btn btn--red" data-consent-load>${fr ? 'Afficher la carte' : 'Show the map'}</button>
-              <a class="btn btn--ghost-dark" href="${h(link)}" target="_blank" rel="noopener noreferrer">${fr ? 'Ouvrir dans Google Maps' : 'Open in Google Maps'}</a></p>
+            <p><strong>${h(s.mapHeading)}</strong></p>
+            <p>${h(s.mapNotice)}</p>
+            <p class="map__actions"><button type="button" class="btn btn--red" data-consent-load>${h(s.mapShow)}</button>
+              <a class="btn btn--ghost-dark" href="${h(link)}" target="_blank" rel="noopener noreferrer">${h(s.mapOpen)}</a></p>
             <p class="map__address">${h(query)}</p>
           </div>
         </div>`;
 }
 
-function quoteForm(lang, { services, formToken, delivery }) {
+function quoteForm(lang, { services, formToken, delivery, privacyHref }) {
   const s = t(lang);
-  const fr = lang === 'fr';
   return `<form class="form reveal" id="quoteForm" style="--d:.2s" method="post" action="/forms/quote" data-delivery="${h(delivery)}" novalidate>
           <h3>${h(s.form.title)}</h3>
           <input type="hidden" name="lang" value="${lang}">
@@ -45,14 +44,14 @@ function quoteForm(lang, { services, formToken, delivery }) {
               <select name="service" required>
                 <option value="">${h(s.form.choose)}</option>
                 ${services.map(x => `<option>${h(x)}</option>`).join('\n                ')}
-                <option>${h(s.form.services[s.form.services.length - 1])}</option>
+                <option>${h(s.form.other)}</option>
               </select>
             </label>
             <label>${h(s.form.date)}<input type="date" name="date"></label>
           </div>
           <label>${h(s.form.location)}<input type="text" name="location" placeholder="${h(s.form.locationPh)}" maxlength="200"></label>
           <label>${h(s.form.details)}<textarea name="details" rows="4" required placeholder="${h(s.form.detailsPh)}" maxlength="5000"></textarea></label>
-          <p class="form__privacy">${fr ? 'Nous utilisons ces renseignements uniquement pour répondre à votre demande.' : 'We use this information only to respond to your request.'} <a href="${fr ? '/fr/politique-de-confidentialite' : '/en/privacy-policy'}">${fr ? 'Politique de confidentialité' : 'Privacy Policy'}</a></p>
+          <p class="form__privacy">${h(s.form.privacy)} <a href="${h(privacyHref || (lang === 'fr' ? '/fr/politique-de-confidentialite' : '/en/privacy-policy'))}">${h(s.privacyLink)}</a></p>
           <button type="submit" class="btn btn--red btn--lg btn--block">${h(s.form.submit)}</button>
           <p class="form__note" id="formNote" role="status" aria-live="polite"></p>
         </form>`;
@@ -161,13 +160,13 @@ function homeBody(lang, d) {
     </section>
 ` : ''),
     about: () => {
-      const photo = site.resolve(c.owner_photo, lang);
+      const photo = site.resolve(home.about_photo, lang);
       return `
     <!-- About -->
     <section class="section section--dark" id="about">
       <div class="container about">
         <div class="about__media reveal">
-          ${photo ? imgTag(photo, { alt: L(c.owner_photo_alt), cls: 'about__photo', sizes: '(max-width: 900px) 100vw, 45vw' }) : ''}
+          ${photo ? imgTag(photo, { alt: L(home.about_photo_alt) || photo.alt, cls: 'about__photo', sizes: '(max-width: 900px) 100vw, 45vw' }) : ''}
           ${c.owner_name ? `<div class="about__card">
             <strong>${h(c.owner_name)}</strong>
             <span>${h(L(c.owner_role))}</span>
@@ -302,7 +301,7 @@ function homeBody(lang, d) {
           </ul>
         </div>
 
-        ${quoteForm(lang, { services: services.filter(x => x.data.in_quote_form !== false).map(x => L(x.data.title)), formToken, delivery: d.delivery })}
+        ${quoteForm(lang, { services: services.filter(x => x.data.in_quote_form !== false).map(x => L(x.data.title)), formToken, delivery: d.delivery, privacyHref: site.legal?.privacy?.href })}
       </div>
 
       ${home.map_visible && c.map_query && d.mapsEnabled ? `<div class="container">
